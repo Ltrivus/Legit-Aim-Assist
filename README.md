@@ -9,10 +9,10 @@
 An advanced, pro-grade ghost client aim assist addon for
 [Meteor Client](https://meteorclient.com) — engineered for **strict anti-cheat environments** (Grim, Vulcan) and **100% natural, humanized PvP performance**.
 
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-62B47A?style=flat-square)](https://minecraft.net)
-[![Fabric](https://img.shields.io/badge/Fabric%20Loader-0.18.2-DBB69A?style=flat-square)](https://fabricmc.net)
-[![Meteor](https://img.shields.io/badge/Meteor-1.21.11--SNAPSHOT-9146FF?style=flat-square)](https://meteorclient.com)
-[![JDK](https://img.shields.io/badge/JDK-21-orange?style=flat-square)](https://adoptium.net)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11%20%7C%2026.3-62B47A?style=flat-square)](https://minecraft.net)
+[![Fabric](https://img.shields.io/badge/Fabric%20Loader-0.18.2%2B-DBB69A?style=flat-square)](https://fabricmc.net)
+[![Meteor](https://img.shields.io/badge/Meteor-SNAPSHOT-9146FF?style=flat-square)](https://meteorclient.com)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square)](https://adoptium.net)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
 [![GitHub Stars](https://img.shields.io/github/stars/FaydevOps/Advanced-Aim-Assist?style=flat-square&color=yellow)](https://github.com/FaydevOps/Advanced-Aim-Assist/stargazers)
@@ -140,8 +140,8 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 ## ⚡ Quick Start
 
 ```text
-1. Drop Meteor Client + advanced-aim-assist-1.0.0.jar into .minecraft/mods
-2. Launch Fabric 1.21.11 profile
+1. Drop Meteor Client + the addon jar for your Minecraft version into .minecraft/mods
+2. Launch the Fabric profile for that version
 3. Enable via GUI (Combat → Advanced Aim Assist) or run .toggle advanced-aim-assist
 4. Optional: paste a preset from configs/ into the module window (Ctrl+V)
 ```
@@ -152,12 +152,13 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 
 | Requirement        | Version                 | Notes                                                 |
 | ------------------ | ----------------------- | ----------------------------------------------------- |
-| **Minecraft**      | `1.21.11`               | Only this version is supported by the current build   |
-| **Fabric Loader**  | `0.18.2`                | Older loaders may work but are untested               |
-| **Fabric API**     | matching `1.21.11`      | Optional — Meteor Client does not require it          |
-| **Meteor Client**  | `1.21.11-SNAPSHOT`      | Addon will not load on stable Meteor builds           |
-| **JDK**            | `21` (Temurin/Adoptium) | Required to build from source only                    |
-| **OS**             | Windows / Linux / macOS | Anything that runs Fabric 1.21.11                     |
+| **Minecraft**      | `1.21.11` or `26.3`     | Use the addon jar made for your version               |
+| **Fabric Loader**  | `0.18.2` / `0.19.5`     | For Minecraft `1.21.11` / `26.3`                      |
+| **Fabric API**     | matching your version   | Optional — Meteor Client does not require it          |
+| **Meteor Client**  | matching your version   | `1.21.11-SNAPSHOT` or `26.3-SNAPSHOT`                 |
+| **Java**           | `21` / `25`             | To play on `1.21.11` / `26.3`                         |
+| **JDK**            | `25` (Temurin/Adoptium) | Required to build from source only                    |
+| **OS**             | Windows / Linux / macOS | Anything that runs Fabric                             |
 
 > [!IMPORTANT]
 > Mismatched Meteor versions are the **#1 cause of startup crashes**. Always
@@ -173,7 +174,7 @@ git clone https://github.com/FaydevOps/Advanced-Aim-Assist.git
 cd Advanced-Aim-Assist
 
 # 2. Verify your JDK
-java -version   # must report 21.x
+java -version   # must report 25.x
 
 # 3. Build (Linux / macOS)
 ./gradlew build
@@ -182,11 +183,14 @@ java -version   # must report 21.x
 gradlew.bat build
 ```
 
-The compiled addon is written to:
+One build compiles every supported version:
 
 ```text
-build/libs/advanced-aim-assist-1.0.0.jar
+versions/1.21.11/build/libs/advanced-aim-assist-1.1.0+mc1.21.11.jar
+versions/26.3/build/libs/advanced-aim-assist-1.1.0+mc26.3.jar
 ```
+
+To build only one, run `./gradlew :26.3:build`.
 
 Use the **jar without the `-sources` / `-dev` suffix**. If Gradle fails with a
 dependency error, run `./gradlew --refresh-dependencies build`.
@@ -195,18 +199,18 @@ dependency error, run `./gradlew --refresh-dependencies build`.
 
 ## 📥 Installing
 
-1. Install **Fabric Loader 0.18.2** for Minecraft `1.21.11`.
-2. Download **Fabric API** and **Meteor Client** (`1.21.11-SNAPSHOT`).
+1. Install **Fabric Loader** for your Minecraft version (`1.21.11` or `26.3`).
+2. Download **Fabric API** and **Meteor Client** for the same version.
 3. Place all three jars into your mods folder:
 
    ```text
    .minecraft/mods/
    ├── fabric-api-<version>.jar
-   ├── meteor-client-1.21.11-SNAPSHOT.jar
-   └── advanced-aim-assist-1.0.0.jar
+   ├── meteor-client-<minecraft>-SNAPSHOT.jar
+   └── advanced-aim-assist-1.1.0+mc<minecraft>.jar
    ```
 
-4. Launch the **Fabric 1.21.11** profile.
+4. Launch the **Fabric** profile for that version.
 5. Open the Meteor GUI (default `Right Shift`) → **Combat** → **Advanced Aim Assist**, or run:
 
    ```text
@@ -214,8 +218,8 @@ dependency error, run `./gradlew --refresh-dependencies build`.
    ```
 
 > [!TIP]
-> If the module does not appear in the GUI, check that the Meteor version in
-> the badge at the top of this README matches the jar in your mods folder.
+> If the module does not appear in the GUI, check that the addon
+> jar, Meteor and Minecraft are all for the same version.
 
 ---
 
@@ -377,7 +381,7 @@ Yes, it works anywhere the client runs — but it is pointless in singleplayer.
 No. It never writes to your options or absolute camera rotation.
 
 **Is there a Fabric version for older Minecraft releases?**
-Only `1.21.11` is currently maintained. Older branches are not supported.
+Only `1.21.11` and `26.3` are currently maintained.
 
 **Will my config survive an update?**
 Yes — settings are stored by name in `modules.nbt`. Renamed
@@ -389,7 +393,7 @@ settings fall back to defaults.
 
 | Symptom                                   | Cause / Fix                                                                 |
 | ----------------------------------------- | --------------------------------------------------------------------------- |
-| Module missing from the Combat category   | Meteor version mismatch. Update Meteor to `1.21.11-SNAPSHOT`.               |
+| Module missing from the Combat category   | The addon, Meteor and Minecraft must all be for the same version.           |
 | Game crashes on launch                    | Duplicate/older addon jar in `mods/`, or wrong Fabric API version.          |
 | `NoSuchMethodError` in the log            | Addon built against a different Meteor snapshot than the one installed.     |
 | Assist does nothing                       | Hold left-click with a melee weapon (`only-when-clicking`, `weapon-only`), then check `range`/`fov`. |
@@ -417,7 +421,8 @@ versions, your config code (copy button in the module window), and reproduction 
 
 ## 📜 Changelog
 
-### Unreleased
+### `1.1.0` — Multi-Version Update
+- Added support for **Minecraft 26.3**, next to `1.21.11`.
 - Added six importable **presets** in [`configs/`](configs/README.md).
 - Reworked the **target marker**: smooth movement, lock-on and fade-out
   animation, comet arcs, glow and vertical scan.

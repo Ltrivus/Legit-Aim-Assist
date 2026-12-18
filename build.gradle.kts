@@ -1,12 +1,22 @@
+import net.fabricmc.loom.api.LoomGradleExtensionAPI
+
 plugins {
-    alias(libs.plugins.fabric.loom)
+    `java-library`
+    alias(libs.plugins.fabric.loom) apply false
+    alias(libs.plugins.fabric.loom.remap) apply false
 }
 
+val minecraftVersion = stonecutter.current.version
+val obfuscated = stonecutter.eval(minecraftVersion, "<26.1")
+val javaRelease = (property("java_version") as String).toInt()
+
+apply(plugin = if (obfuscated) "net.fabricmc.fabric-loom-remap" else "net.fabricmc.fabric-loom")
+
 base {
-    archivesName = properties["archives_base_name"] as String
-    version = libs.versions.mod.version.get()
-    group = properties["maven_group"] as String
+    archivesName = property("archives_base_name") as String
 }
+version = "${libs.versions.mod.version.get()}+mc$minecraftVersion"
+group = property("maven_group") as String
 
 repositories {
     maven {
@@ -20,20 +30,20 @@ repositories {
 }
 
 dependencies {
-    // Fabric
-    minecraft(libs.minecraft)
-    mappings(variantOf(libs.yarn) { classifier("v2") })
-    modImplementation(libs.fabric.loader)
+    val mod = if (obfuscated) "modImplementation" else "implementation"
 
-    // Meteor
-    modImplementation(libs.meteor.client)
+    "minecraft"("com.mojang:minecraft:$minecraftVersion")
+    if (obfuscated) "mappings"(project.the<LoomGradleExtensionAPI>().officialMojangMappings())
+    mod("net.fabricmc:fabric-loader:${property("fabric_loader")}")
+    mod("meteordevelopment:meteor-client:$minecraftVersion-SNAPSHOT")
 }
 
 tasks {
     processResources {
         val propertyMap = mapOf(
             "version" to project.version,
-            "mc_version" to libs.versions.minecraft.get()
+            "mc_version" to project.property("minecraft_range"),
+            "java_version" to javaRelease
         )
 
         inputs.properties(propertyMap)
@@ -48,20 +58,20 @@ tasks {
     jar {
         inputs.property("archivesName", project.base.archivesName.get())
 
-        from("LICENSE") {
+        from(rootProject.file("LICENSE")) {
             rename { "${it}_${inputs.properties["archivesName"]}" }
         }
     }
 
-    java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
     withType<JavaCompile> {
         options.encoding = "UTF-8"
-        options.release = 21
+        options.release = javaRelease
         options.compilerArgs.add("-Xlint:deprecation")
         options.compilerArgs.add("-Xlint:unchecked")
     }
+}
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
 }

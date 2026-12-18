@@ -1,7 +1,7 @@
 package com.advancedaimassist.utils;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A snapshot of a candidate target. It is rebuilt every tick because entities move.
@@ -12,5 +12,5 @@ import net.minecraft.util.math.Vec3d;
  * @param angle    angle in degrees between the current look direction and {@code point}
  * @param health   total health including absorption
  */
-public record AimTarget(Entity entity, Vec3d point, double distance, double angle, float health) {
+public record AimTarget(Entity entity, Vec3 point, double distance, double angle, float health) {
 }

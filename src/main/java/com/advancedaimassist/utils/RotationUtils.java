@@ -1,7 +1,8 @@
 package com.advancedaimassist.utils;
 
-import net.minecraft.util.math.MathHelper;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
+
+import net.minecraft.util.Mth;
 
 public final class RotationUtils {
     private RotationUtils() {}
@@ -13,12 +14,12 @@ public final class RotationUtils {
     public static double applyGCD(double current, double target) {
         if (mc.options == null) return target;
 
-        float sensitivity = (float) (mc.options.getMouseSensitivity().getValue() * 0.6 + 0.2);
+        float sensitivity = (float) (mc.options.sensitivity().get() * 0.6 + 0.2);
         double gcd = sensitivity * sensitivity * sensitivity * 1.2;
         // Clamp gcd to a sane range to avoid extreme quantization
         if (gcd <= 0.0001 || gcd > 1.0) return target;
 
-        double delta = MathHelper.wrapDegrees(target - current);
+        double delta = Mth.wrapDegrees(target - current);
         double count = Math.round(delta / gcd);
         return current + count * gcd;
     }
@@ -27,7 +28,7 @@ public final class RotationUtils {
      * Smoothly steps current rotation towards target rotation by maxStep degrees.
      */
     public static float smoothRotate(float current, float target, float maxStep) {
-        float delta = MathHelper.wrapDegrees(target - current);
+        float delta = Mth.wrapDegrees(target - current);
         if (Math.abs(delta) <= maxStep) {
             return target;
         }

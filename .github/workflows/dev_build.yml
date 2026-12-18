@@ -35,4 +35,4 @@ jobs:
           name: Dev Build
           prerelease: true
           files: |
-            ./build/libs/*.jar
+            ./versions/*/build/libs/*.jar
