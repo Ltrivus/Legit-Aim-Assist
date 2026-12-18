@@ -9,6 +9,7 @@ import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.meteorclient.renderer.MeshBuilder;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.friends.Friends;
@@ -114,7 +115,7 @@ public class AdvancedAimAssist extends Module {
     private final Setting<Double> fov = sgGeneral.add(new DoubleSetting.Builder()
         .name("fov")
         .description("Activation field of view (degrees, 360 = omnidirectional).")
-        .defaultValue(140.0).range(10.0, 360.0).sliderRange(10.0, 180.0)
+        .defaultValue(140.0).range(10.0, 360.0).sliderRange(10.0, 360.0)
         .build());
 
     private final Setting<Boolean> gcdFix = sgGeneral.add(new BoolSetting.Builder()
@@ -295,7 +296,7 @@ public class AdvancedAimAssist extends Module {
 
     // ------------------------------------------------------------------ Render
     private final Setting<Boolean> renderCircle = sgRender.add(new BoolSetting.Builder()
-        .name("target-circle").description("Draw a ring around the locked target's feet.")
+        .name("target-circle").description("Draw an animated marker around the locked target.")
         .defaultValue(true)
         .build());
 
@@ -392,6 +393,12 @@ public class AdvancedAimAssist extends Module {
     private int     aimPartTicks   = 0;
     private static final int AIM_PART_REROLL_TICKS = 10;
 
+    // Render state: outlives `target` so the marker can fade out after a lock ends
+    private Entity  renderTarget;
+    private double  circleFade = 0.0;  // 0 = hidden, 1 = fully shown
+    private double  circleTime = 0.0;  // animation clock, in seconds
+    private static final double CIRCLE_FADE_SECONDS = 0.25;
+
     private final List<AimTarget> targetCache = new ArrayList<>(16);
     private final List<Entity>    targetEntityCache = new ArrayList<>(32);
     private int targetCacheAge = 0;
@@ -406,6 +413,8 @@ public class AdvancedAimAssist extends Module {
     // ------------------------------------------------------------------ lifecycle
     private void resetState() {
         target             = null;
+        renderTarget       = null;
+        circleFade         = 0.0;
         reactionReadyAt    = 0L;
         switchCooldownTicks = 0;
         cycleTimer         = 0;
@@ -1061,12 +1070,28 @@ public class AdvancedAimAssist extends Module {
     // ------------------------------------------------------------------ render
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (mc.player == null || mc.world == null || !mc.player.isAlive()) { target = null; return; }
-        if (renderCircle.get() && target != null && !AimUtils.isDead(target)) {
-            try { renderTargetCircle(event); } catch (NullPointerException | IllegalStateException | ConcurrentModificationException ignored) {
-                LOG.debug("Render error ignored", ignored);
-            }
+        if (mc.player == null || mc.world == null || !mc.player.isAlive()) {
+            target = null;
+            renderTarget = null;
+            return;
         }
+        if (!renderCircle.get()) { renderTarget = null; return; }
+
+        boolean locked = target != null && !AimUtils.isDead(target);
+        if (locked && target != renderTarget) {
+            renderTarget = target;
+            circleFade   = 0.0;
+        }
+        if (renderTarget == null) return;
+
+        circleTime += event.frameTime;
+        double fadeStep = event.frameTime / CIRCLE_FADE_SECONDS;
+        circleFade = MathHelper.clamp(circleFade + (locked ? fadeStep : -fadeStep), 0.0, 1.0);
+        if ((!locked && circleFade <= 0.0) || renderTarget.getEntityWorld() != mc.world) {
+            renderTarget = null;
+            return;
+        }
+        renderTargetCircle(event);
     }
 
     // ------------------------------------------------------------------ targeting
@@ -1112,7 +1137,9 @@ public class AdvancedAimAssist extends Module {
             if (target == null) targetCacheAge = 0;
 
             // FIX 5: sticky holds the target as long as it stays valid/unlocked.
-            if (sticky.get() && target != null && isValidStickyTarget(target, rangeVal, escapeVal, eye, look, part)) {
+            // Skip the sticky hold in Cycle mode, otherwise it never cycles.
+            boolean cycleMode = multiTarget.get() && multiTargetMode.get() == MultiTargetMode.Cycle;
+            if (sticky.get() && !cycleMode && target != null && isValidStickyTarget(target, rangeVal, escapeVal, eye, look, part)) {
                 return target;
             }
 
@@ -1120,7 +1147,15 @@ public class AdvancedAimAssist extends Module {
         final double  halfFov         = fovVal / 2.0;
         final boolean useFov          = fovVal < 360.0;
         final boolean throughWallsVal = throughWalls.get();
-        final TargetPriority prio     = priority.get();
+        // Multi-target mode drives ranking when enabled; otherwise the Targeting
+        // `priority` setting does. Cycle ranks by distance (cycle order is stable).
+        final TargetPriority prio = multiTarget.get()
+            ? switch (multiTargetMode.get()) {
+                case LowestHealth -> TargetPriority.LowestHealth;
+                case Angle        -> TargetPriority.Angle;
+                case Closest, Cycle -> TargetPriority.Closest;
+              }
+            : priority.get();
 
         // Cache the world entity list for a couple of ticks to reduce allocations/iteration
         if (targetCacheAge <= 0 || targetEntityCache.isEmpty()) {
@@ -1179,6 +1214,11 @@ public class AdvancedAimAssist extends Module {
                 int nextIndex = (currentIndex + 1) % targetCache.size();
                 return targetCache.get(nextIndex).entity();
             }
+            // Hold the current target until the timer expires, otherwise the
+            // fallback below pulls the aim back to the closest one.
+            for (AimTarget candidate : targetCache) {
+                if (candidate.entity() == target) return target;
+            }
         }
 
         return targetCache.get(0).entity();
@@ -1220,48 +1260,73 @@ public class AdvancedAimAssist extends Module {
     }
 
     private void renderTargetCircle(Render3DEvent event) {
-        if (event.renderer == null || target.isRemoved() || !target.isAlive()) return;
-        if (mc.world == null || target.getEntityWorld() != mc.world) { target = null; return; }
-
-        Box    box      = target.getBoundingBox();
-        if (box == null) return;
-
-        double cx  = (box.minX + box.maxX) / 2.0;
-        double cz  = (box.minZ + box.maxZ) / 2.0;
-        double cy  = box.minY + circleHeight.get();
-        int    seg = MathHelper.clamp(circleSegments.get(), 8, 64);
-        double r   = circleRadius.get();
+        MeshBuilder mesh = event.renderer.triangles;
         ShapeMode mode = circleShapeMode.get();
-        Color fill    = circleFillColor.get();
-        Color outline = circleOutlineColor.get();
+        Color fill     = circleFillColor.get();
+        Color outline  = circleOutlineColor.get();
+        int   seg      = circleSegments.get();
 
-        if (mode.sides() && fill != null && fill.a > 0) {
-            event.renderer.triangles.ensureCapacity(seg + 8, seg * 3 + 12);
-            int center = event.renderer.triangles.vec3(cx, cy, cz).color(fill).next();
-            int prev = -1;
-            for (int i = 0; i <= seg; i++) {
-                double a = 2.0 * Math.PI * i / seg;
-                int v = event.renderer.triangles
-                    .vec3(cx + Math.cos(a) * r, cy, cz + Math.sin(a) * r)
-                    .color(fill).next();
-                if (prev != -1) event.renderer.triangles.triangle(center, prev, v);
-                prev = v;
-            }
+        // Interpolated position: the bounding box only moves once per tick and stutters.
+        Vec3d  pos    = renderTarget.getLerpedPos(event.tickDelta);
+        double y      = pos.y + circleHeight.get();
+        double height = renderTarget.getHeight();
+
+        // Lock-on: the marker closes in from 1.6x its size while it fades in.
+        double ease = 1.0 - Math.pow(1.0 - circleFade, 3.0);
+        double r    = circleRadius.get() * (1.6 - 0.6 * ease) * (1.0 + 0.03 * Math.sin(circleTime * 3.0));
+
+        // Scan: travels feet to head and back, its tail always behind the movement.
+        double scanPhase = circleTime * 2.2;
+        double scan = height * (0.5 - 0.5 * Math.cos(scanPhase));
+        double tail = MathHelper.clamp(scan - height * 0.35 * Math.sin(scanPhase), 0.0, height);
+
+        if (mode.sides()) {
+            double a = fill.a * ease;
+            drawBand(mesh, pos, 0.0, y, 0.0, r, y, a * 1.5, fill, seg, 1, 0.0, false);
+            drawBand(mesh, pos, r, y + tail, 0.0, r, y + scan, a * 2.5, fill, seg, 1, 0.0, false);
         }
+        if (mode.lines()) {
+            double a = outline.a * ease;
+            // Soft glow, faint base ring, two fast comets, three slow counter-rotating arcs.
+            drawBand(mesh, pos, r, y, a * 0.35, r * 1.3, y, 0.0, outline, seg, 1, 0.0, false);
+            drawBand(mesh, pos, r * 0.95, y, a * 0.3, r, y, a * 0.3, outline, seg, 1, 0.0, false);
+            drawBand(mesh, pos, r * 0.91, y, a, r, y, a, outline, seg, 2, circleTime * 2.4, true);
+            drawBand(mesh, pos, r * 0.74, y, a * 0.7, r * 0.79, y, a * 0.7, outline, seg, 3, -circleTime * 1.4, true);
+            drawBand(mesh, pos, r, y + scan - 0.012, a * 0.8, r, y + scan + 0.012, a * 0.8, outline, seg, 1, 0.0, false);
+        }
+    }
 
-        if (mode.lines() && outline != null && outline.a > 0) {
-            event.renderer.lines.ensureCapacity(seg + 8, (seg + 2) * 2 + 12);
-            int first = -1, prev = -1;
-            for (int i = 0; i <= seg; i++) {
-                double a = 2.0 * Math.PI * i / seg;
-                int v = event.renderer.lines
-                    .vec3(cx + Math.cos(a) * r, cy, cz + Math.sin(a) * r)
-                    .color(outline).next();
-                if (prev   == -1) first = v;
-                else event.renderer.lines.line(prev, v);
-                prev = v;
+    /**
+     * Draws a circular strip between two edges, each with its own radius, height and alpha.
+     * With {@code comet}, each of the {@code arcs} parts fades from a bright head to a
+     * transparent tail. The geometry itself rotates, so the heads move smoothly.
+     */
+    private static void drawBand(MeshBuilder mesh, Vec3d center,
+                                 double r1, double y1, double a1,
+                                 double r2, double y2, double a2,
+                                 Color base, int segments, int arcs, double spin, boolean comet) {
+        int steps = Math.max(4, segments / arcs);
+        double direction = spin < 0.0 ? -1.0 : 1.0;
+        Color color = new Color(base);
+
+        mesh.ensureCapacity(arcs * (steps + 1) * 2, arcs * steps * 6);
+        for (int arc = 0; arc < arcs; arc++) {
+            int prev1 = -1, prev2 = -1;
+            for (int i = 0; i <= steps; i++) {
+                double progress = i / (double) steps;
+                double angle = spin + direction * (arc + progress) * 2.0 * Math.PI / arcs;
+                double cos = Math.cos(angle), sin = Math.sin(angle);
+                double fade = comet ? progress * progress : 1.0;
+
+                color.a = (int) MathHelper.clamp(a1 * fade, 0.0, 255.0);
+                int v1 = mesh.vec3(center.x + cos * r1, y1, center.z + sin * r1).color(color).next();
+                color.a = (int) MathHelper.clamp(a2 * fade, 0.0, 255.0);
+                int v2 = mesh.vec3(center.x + cos * r2, y2, center.z + sin * r2).color(color).next();
+
+                if (i > 0) mesh.quad(prev1, prev2, v2, v1);
+                prev1 = v1;
+                prev2 = v2;
             }
-            if (prev != -1 && first != -1) event.renderer.lines.line(prev, first);
         }
     }
 

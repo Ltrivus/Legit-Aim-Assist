@@ -1,4 +1,7 @@
+<div align="center">
+
 # Advanced Aim Assist
+
 <img width="120" height="120" alt="logo" src="https://github.com/user-attachments/assets/d9a1c1e3-5c51-41c3-86cc-514698984df3" />
 
 **Legit Edition**
@@ -25,19 +28,26 @@ An advanced, pro-grade ghost client aim assist addon for
 
 - [Why Advanced Aim Assist?](#-why-advanced-aim-assist)
 - [What's New — Multi-Target Update](#-whats-new--multi-target-update)
-- [Preview](#-preview)
+- [Addon Flowchart](#addon-flowchart)
 - [Core Features](#-core-features)
     - [Targeting](#targeting)
     - [Humanization](#humanization)
     - [Anti-Cheat Safety](#anti-cheat-safety)
+    - [Visuals](#visuals)
     - [Integration](#integration)
 - [Quick Start](#-quick-start)
 - [Requirements](#-requirements)
 - [Building](#-building)
 - [Installing](#-installing)
-- [Configuration Reference](#-configuration-reference)
-    - [Core Settings](#core-settings)
+- [Presets](#-presets)
+- [Configuration Reference](#%EF%B8%8F-configuration-reference)
+    - [General](#general)
+    - [Pro Settings](#pro-settings)
+    - [Humanization Settings](#humanization-settings)
+    - [Targeting Settings](#targeting-settings)
     - [Multi-Target Settings](#multi-target-settings)
+    - [Checks](#checks)
+    - [Render](#render)
 - [Multi-Target PvP Tips](#-multi-target-pvp-tips)
 - [FAQ](#-faq)
 - [Troubleshooting](#-troubleshooting)
@@ -77,6 +87,9 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 - **Improved Sticky Targeting** — The current target is retained while valid, eliminating suspicious switches.
 - **Natural Cycle Mode** — Opt-in target cycling with configurable cooldown and the same eased transition.
 - **Smart Prioritization** — Enemies closer than 3 blocks receive a threat-score bonus.
+- **Ready-Made Presets** — Six importable configs for different situations, see [Presets](#-presets).
+- **New Target Marker** — Smooth lock-on animation, rotating comet arcs, glow, and a scan that sweeps the target from feet to head.
+- **Full 360° FOV Slider** — The `fov` slider now covers the whole range.
 
 ---
 
@@ -111,7 +124,12 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 ### Anti-Cheat Safety
 
 - **GCD Sensitivity Grid Bypass** — Exact mouse-sensitivity GCD rounding (~`0.0055°`) matching the client-side movement check, applied to **every** smoothed delta before it reaches the player rotation.
-- **Manual Mouse Override Threshold** — Instantly yields absolute control back to the user when intentional mouse movement is detected (`mouse-threshold`).
+- **Manual Mouse Override Threshold** — Yields control back to the user when they steer away from the target beyond `escape-angle`.
+
+### Visuals
+
+- **Animated Target Marker** — Follows the target smoothly at any frame rate, closes in on lock and fades out on release.
+- **Fully Configurable** — Colors, radius, height, resolution, and fill / outline / both.
 
 ### Integration
 
@@ -124,7 +142,8 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 ```text
 1. Drop Meteor Client + advanced-aim-assist-1.0.0.jar into .minecraft/mods
 2. Launch Fabric 1.21.11 profile
-3. Enable via GUI (Combat → Advanced Aim Assist) or run .t advanced-aim-assist
+3. Enable via GUI (Combat → Advanced Aim Assist) or run .toggle advanced-aim-assist
+4. Optional: paste a preset from configs/ into the module window (Ctrl+V)
 ```
 
 ---
@@ -135,7 +154,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 | ------------------ | ----------------------- | ----------------------------------------------------- |
 | **Minecraft**      | `1.21.11`               | Only this version is supported by the current build   |
 | **Fabric Loader**  | `0.18.2`                | Older loaders may work but are untested               |
-| **Fabric API**     | matching `1.21.11`      | Required by Meteor Client                             |
+| **Fabric API**     | matching `1.21.11`      | Optional — Meteor Client does not require it          |
 | **Meteor Client**  | `1.21.11-SNAPSHOT`      | Addon will not load on stable Meteor builds           |
 | **JDK**            | `21` (Temurin/Adoptium) | Required to build from source only                    |
 | **OS**             | Windows / Linux / macOS | Anything that runs Fabric 1.21.11                     |
@@ -191,7 +210,7 @@ dependency error, run `./gradlew --refresh-dependencies build`.
 5. Open the Meteor GUI (default `Right Shift`) → **Combat** → **Advanced Aim Assist**, or run:
 
    ```text
-   .t advanced-aim-assist
+   .toggle advanced-aim-assist
    ```
 
 > [!TIP]
@@ -200,71 +219,133 @@ dependency error, run `./gradlew --refresh-dependencies build`.
 
 ---
 
+## 🎛 Presets
+
+Ready-made setups live in [`configs/`](configs/README.md). Copy the content of a
+file, open the module's settings window, and press the paste button or `Ctrl+V`.
+
+| Preset | Use it for |
+| --- | --- |
+| [Practice](configs/practice.txt) | Singleplayer and private test worlds |
+| [Soft assist](configs/soft-assist.txt) | A light pull that is easy to override |
+| [Duel 1v1](configs/duel-1v1.txt) | One opponent at close range |
+| [Team fight](configs/team-fight.txt) | Several opponents, lowest health first |
+| [PvE mobs](configs/pve-mobs.txt) | Common hostile mobs only |
+| [High ping](configs/high-ping.txt) | High-latency connections |
+
+> [!IMPORTANT]
+> Importing replaces all current settings of the module. Copy your own config
+> first if you want to keep it.
+
+---
+
 ## ⚙️ Configuration Reference
 
-Settings are stored in `meteor-client/settings/advanced-aim-assist.json` and can
-be edited in the GUI or via chat:
+Settings are stored in `meteor-client/modules.nbt` and can be edited in the GUI
+or via chat:
 
 ```text
-.settings advanced-aim-assist pull-strength 0.3
-.settings advanced-aim-assist target-mode Cycle
+.settings advanced-aim-assist horizontal-speed 140
+.settings advanced-aim-assist multi-target-mode Cycle
 ```
 
-### Core Settings
+### General
 
-| Setting             | Type     | Default    | Description                                                                 |
-| ------------------- | -------- | ---------- | --------------------------------------------------------------------------- |
-| `enabled`           | `bool`   | `false`    | Master toggle for the module                                                |
-| `range`             | `double` | `4.5`      | Maximum targeting distance in blocks, measured from the player's eyes       |
-| `unlock-range`      | `double` | `5.5`      | Hysteresis — the target is only dropped beyond this distance                |
-| `fov`               | `double` | `90.0`     | Maximum angle (degrees) between crosshair and target for acquisition        |
-| `target-mode`       | `enum`   | `Closest`  | `Closest` (Euclidean) or `Cycle` (natural rotation between targets)         |
-| `sticky`            | `bool`   | `true`     | Keeps the current target while it remains valid (no suspicious switches)    |
-| `hitbox-part`       | `enum`   | `Roaming`  | `Head`, `Body`, `Feet`, or `Roaming` (organic drift inside the BoundingBox) |
-| `pull-strength`     | `double` | `0.35`     | Fraction of the angular error corrected per tick (additive pull)            |
-| `smoothing`         | `double` | `0.75`     | Ease-out damping factor — higher is slower and more natural                 |
-| `switch-blend`      | `int`    | `6`        | Ticks used for the eased target-to-target transition                        |
-| `micro-noise`       | `double` | `0.02`     | Multi-frequency micro-noise amplitude in degrees                            |
-| `gcd-rounding`      | `bool`   | `true`     | Snaps every smoothed delta to the mouse-sensitivity GCD grid                |
-| `mouse-threshold`   | `double` | `1.5`      | Manual mouse movement (deg/tick) above which the assist fully yields        |
-| `players-only`      | `bool`   | `true`     | Restricts targeting to `PlayerEntity` instances                             |
+| Setting | Default | Description |
+| --- | --- | --- |
+| `aim-mode` | `Client` | `Client` and `Assist` behave the same and move the camera. `Silent` is server-side only |
+| `only-when-clicking` | `true` | Act only while left-click is held |
+| `weapon-only` | `true` | Act only with a sword, axe, trident or mace in hand |
+| `range` | `4.0` | Maximum distance to the aim point, in blocks |
+| `horizontal-speed` | `160` | Peak horizontal speed, in degrees per second |
+| `vertical-speed` | `80` | Peak vertical speed, in degrees per second |
+| `fov` | `140` | Full activation cone in degrees. `140` means 70° to each side, `360` disables the check |
+| `gcd-fix` | `true` | Align rotation steps to the mouse sensitivity grid |
+| `prediction` | `true` | Aim ahead of moving targets |
+| `prediction-ticks` | `2` | Base lookahead. Latency is added, up to 5 ticks in total |
+| `auto-attack` | `false` | Attack when the crosshair is within 4° of the aim point and the cooldown is full |
+
+### Pro Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `sticky-glue-strength` | `0.70` | Higher values correct the aim faster |
+| `micro-magnetism` | `0.05` | Currently has no effect |
+
+### Humanization Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `smoothness` | `0.40` | Higher values are slower and softer |
+| `arc-curvature` | `0.04` | Sideways variation in the aim path |
+| `micro-overshoot` | `false` | Sometimes overshoot slightly on large movements |
+| `human-variation` | `0.004` | Amplitude of small aim variations |
+| `jitter-intensity` | `1.0` | Scales aim noise. `0` gives the steadiest aim |
+| `hitbox-roaming-intensity` | `0.03` | Drift of the aim point inside the hitbox |
+| `escape-angle` | `80` | Angle at which the current target is released, in degrees |
+| `realistic-timing` | `true` | Wait a short reaction time on each new target |
+| `reaction-time-min` | `25` | Shortest reaction time, in ms |
+| `reaction-time-max` | `60` | Longest reaction time, in ms |
+
+### Targeting Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `hitbox-target` | `Head` | `Head`, `Body`, `Feet` or `Random` |
+| `entities` | empty | Empty targets players only. Otherwise only the listed types are targeted, so add players if you want both |
+| `target-npcs` | `false` | Allow villagers and wandering traders |
+| `ignore-friends` | `true` | Skip players on your Meteor friends list |
+| `ignore-invisible` | `true` | Skip invisible entities |
+| `priority` | `Closest` | `Closest`, `LowestHealth` or `Angle`. Used only when `multi-target` is off |
+| `sticky-target` | `true` | Hold the current target while it stays valid. Ignored in `Cycle` mode |
+| `unlock-range` | `5.5` | Distance that releases a sticky target. Never less than `range` + 0.5 |
 
 ### Multi-Target Settings
 
-| Setting                   | Type     | Default | Description                                                              |
-| ------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
-| `multi-target`            | `bool`   | `true`  | Enables threat-based scoring across all valid targets                    |
-| `weight-distance`         | `double` | `0.40`  | Weight of Euclidean distance in the threat score                         |
-| `weight-angle`            | `double` | `0.30`  | Weight of the view angle between crosshair and target                    |
-| `weight-health`           | `double` | `0.20`  | Weight of the target's current health (lower HP = higher threat)         |
-| `proximity-bonus`         | `double` | `0.10`  | Bonus added to targets inside `proximity-radius`                         |
-| `proximity-radius`        | `double` | `3.0`   | Radius in blocks for the proximity bonus                                 |
-| `cycle-cooldown`          | `int`    | `500`   | Milliseconds between automatic target cycles (`target-mode = Cycle`)     |
-| `transition-easing`       | `enum`   | `Sine`  | Easing curve for target switches: `Sine`, `Quad`, `Cubic`                |
-| `overshoot-suppression`   | `bool`   | `true`  | Damps overshoot during transitions so the crosshair never snaps past      |
+| Setting | Default | Description |
+| --- | --- | --- |
+| `multi-target` | `true` | Choose targets with `multi-target-mode` instead of `priority` |
+| `multi-target-mode` | `Closest` | `Closest`, `LowestHealth`, `Angle` or `Cycle` |
+| `switch-cooldown` | `4` | Minimum ticks between target switches |
+| `cycle-time` | `40` | Ticks on each target in `Cycle` mode |
 
-> [!NOTE]
-> The four weights should sum to `1.0`. Values are normalized internally, so
-> partial configurations will not break scoring — they will just be rescaled.
+### Checks
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `through-walls` | `false` | Allow targets behind blocks |
+| `require-attack-cooldown` | `false` | Assist only when the attack cooldown is full |
+
+### Render
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `target-circle` | `true` | Draw the animated marker around the target |
+| `circle-shape-mode` | `Both` | Fill, outline or both |
+| `circle-fill-color` | red, alpha 40 | Fill color |
+| `circle-outline-color` | red, alpha 220 | Outline color |
+| `circle-radius` | `0.55` | Ring radius, in blocks |
+| `circle-segments` | `32` | Higher values make a rounder ring |
+| `circle-height` | `0.02` | Height above the target's feet, in blocks |
 
 ---
 
 ## 🎮 Multi-Target PvP Tips
 
-- **Keep `sticky` on.** Constant target flipping is the single most obvious
+- **Keep `sticky-target` on.** Constant target flipping is the single most obvious
   signature of an assist. Sticky locking makes your crosshair behave like a
   human who committed to a fight.
-- **Lower `pull-strength` in 1v1s.** `0.20 – 0.30` feels natural in duels;
-  raise it toward `0.40` only in crowded team fights where tracking matters
+- **Lower `horizontal-speed` in 1v1s.** `100 – 140` feels natural in duels;
+  raise it toward `200` only in crowded team fights where tracking matters
   more than subtlety.
 - **Prefer `Closest` in open areas**, `Cycle` in box fights or when cleaning up
   low-HP players behind cover.
-- **Raise `mouse-threshold` only if you flick a lot.** A value that is too low
+- **Lower `escape-angle` if you flick a lot.** A value that is too high
   makes the assist feel like it is "fighting" your mouse.
-- **Leave `gcd-rounding` enabled at all times** — it is the main reason this
+- **Leave `gcd-fix` enabled at all times** — it is the main reason this
   addon stays under Grim/Vulcan rotation checks.
-- **Tune `micro-noise` down, not up.** `0.02°` is already below heuristic
-  detection thresholds; increasing it only adds risk without improving feel.
+- **Tune `jitter-intensity` down, not up.** The default is already subtle;
+  increasing it makes the aim shakier without improving feel.
 - **Test on a practice server first.** Aim behaviour depends heavily on your
   in-game sensitivity — retune after changing it.
 
@@ -282,12 +363,12 @@ No. Rotation output is additive and exposes `getAimAngles()`, so external
 modules can consume the same angles instead of fighting over the camera.
 
 **Does it target mobs, animals or NPCs?**
-No. With `players-only` enabled (default) it exclusively targets
-`PlayerEntity` instances.
+Not by default. Add mobs to `entities`, or enable `target-npcs` for villagers and
+wandering traders.
 
 **Why does the crosshair feel slow to reach the target?**
-That is the ease-out damping working as intended. Lower `smoothing` or raise
-`pull-strength` slightly if you want a faster pull.
+That is the ease-out damping working as intended. Lower `smoothness` or raise
+`horizontal-speed` slightly if you want a faster pull.
 
 **Can I use it in singleplayer / LAN?**
 Yes, it works anywhere the client runs — but it is pointless in singleplayer.
@@ -299,7 +380,7 @@ No. It never writes to your options or absolute camera rotation.
 Only `1.21.11` is currently maintained. Older branches are not supported.
 
 **Will my config survive an update?**
-Yes — settings are stored by name in `advanced-aim-assist.json`. Renamed
+Yes — settings are stored by name in `modules.nbt`. Renamed
 settings fall back to defaults.
 
 ---
@@ -311,15 +392,17 @@ settings fall back to defaults.
 | Module missing from the Combat category   | Meteor version mismatch. Update Meteor to `1.21.11-SNAPSHOT`.               |
 | Game crashes on launch                    | Duplicate/older addon jar in `mods/`, or wrong Fabric API version.          |
 | `NoSuchMethodError` in the log            | Addon built against a different Meteor snapshot than the one installed.     |
-| Assist does nothing                       | `range`/`fov` too small, or `players-only` on with no players nearby.       |
-| Crosshair jitters noticeably              | Lower `pull-strength`, raise `smoothing`, reduce `micro-noise`.             |
-| Assist "fights" your mouse                | Lower `mouse-threshold` so manual input takes over sooner.                  |
-| Target keeps switching in team fights     | Enable `sticky`, increase `cycle-cooldown`, or use `Closest` mode.          |
-| Rotation flagged by anti-cheat            | Confirm `gcd-rounding` is enabled and `pull-strength` is below `0.40`.      |
+| Assist does nothing                       | Hold left-click with a melee weapon (`only-when-clicking`, `weapon-only`), then check `range`/`fov`. |
+| Changing `priority` does nothing          | Turn off `multi-target`, or use `multi-target-mode` instead.                |
+| Pasting a preset does nothing             | Copy the whole file and paste it in this module's own window.               |
+| Crosshair jitters noticeably              | Lower `horizontal-speed`, raise `smoothness`, reduce `jitter-intensity`.    |
+| Assist "fights" your mouse                | Lower `escape-angle` so manual input takes over sooner.                     |
+| Target keeps switching in team fights     | Enable `sticky-target`, raise `switch-cooldown`, or use `Closest` mode.     |
+| Rotation flagged by anti-cheat            | Confirm `gcd-fix` is enabled and lower `horizontal-speed`.                  |
 | Settings not saving                       | Close the game cleanly; Meteor writes config on shutdown.                   |
 
 **Reporting a bug?** Include: full `latest.log`, Minecraft/Fabric/Meteor
-versions, your `advanced-aim-assist.json`, and reproduction steps.
+versions, your config code (copy button in the module window), and reproduction steps.
 
 ---
 
@@ -333,6 +416,15 @@ versions, your `advanced-aim-assist.json`, and reproduction steps.
 ---
 
 ## 📜 Changelog
+
+### Unreleased
+- Added six importable **presets** in [`configs/`](configs/README.md).
+- Reworked the **target marker**: smooth movement, lock-on and fade-out
+  animation, comet arcs, glow and vertical scan.
+- The `fov` slider now reaches **360°**.
+- Fixed `multi-target-mode`: `Closest`, `LowestHealth` and `Angle` now take
+  effect. While `multi-target` is on, they replace `priority`.
+- Fixed `Cycle` mode, which was blocked by `sticky-target`.
 
 ### `1.0.0` — Multi-Target Update
 - Added **threat-based target scoring** (distance 40% / angle 30% / HP 20% /
