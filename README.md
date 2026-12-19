@@ -2,7 +2,8 @@
 
 # Legit Aim Assist
 
-<img width="100" height="100" alt="LegitAimAssit" src="https://github.com/user-attachments/assets/b21eb020-6848-45c1-9f06-1319537c3975" />
+<img width="1000" height="1000" alt="LegitAimAssit" src="https://github.com/user-attachments/assets/62cccc44-ab16-4f94-b061-16df0a130adb" />
+
 
 
 **Legit Edition**
