@@ -24,7 +24,7 @@ An advanced, pro-grade ghost client aim assist addon for
 
 ---
 
-## 📖 Table of Contents
+## Table of Contents
 
 - [Why Advanced Aim Assist?](#-why-advanced-aim-assist)
 - [What's New — Multi-Target Update](#-whats-new--multi-target-update)
