@@ -1,8 +1,9 @@
 <div align="center">
 
-# Advanced Aim Assist
+# Legit Aim Assist
 
-<img width="120" height="120" alt="logo" src="https://github.com/user-attachments/assets/d9a1c1e3-5c51-41c3-86cc-514698984df3" />
+<img width="100" height="100" alt="LegitAimAssit" src="https://github.com/user-attachments/assets/b21eb020-6848-45c1-9f06-1319537c3975" />
+
 
 **Legit Edition**
 
