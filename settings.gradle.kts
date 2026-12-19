@@ -14,7 +14,7 @@ plugins {
     id("dev.kikugie.stonecutter") version "0.10.1"
 }
 
-rootProject.name = "advanced-aim-assist"
+rootProject.name = "legit-aim-assist"
 
 // One Gradle project per Minecraft version, all built from the same src/.
 // Version-specific values are in versions/<version>/gradle.properties.
