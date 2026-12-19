@@ -1,4 +1,4 @@
-# CHANGELOG — Advanced-Aim-Assist (DemonClient v2.2)
+# CHANGELOG — Legit-Aim-Assist 
 
 ## Rotation naturalness pass (visual legitimacy)
 
