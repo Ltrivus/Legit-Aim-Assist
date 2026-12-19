@@ -60,7 +60,7 @@
 - No new dependencies; settings names/structure unchanged.
 - Meteor API usage guarded with null checks (network handler, options).
 
-### Warnings ⚠️
+### Warnings 
 - Ping compensation increases lookahead on high latency; on servers with strict
   aim/rotation checks this can look like over-leading and may raise detection
   risk. Keep `prediction-ticks` low on those servers.
@@ -74,7 +74,7 @@
 - Overshoot gated: only on large snaps far from target; disabled when already on-target.
 - Hitbox roaming amplitude reduced to avoid drifting outside the box.
 - Micro-magnetism strengthened and extended to <8°/<6° for reliable centering.
-- Final micro-snap closes the remaining gap when <1.5° so hits land (⚠️ tiny snap, GCD-quantised).
+- Final micro-snap closes the remaining gap when <1.5° so hits land (tiny snap, GCD-quantised).
 - Auto-attack now uses the predicted aim point and a 4° threshold.
 - Vertical prediction clamp relaxed (0.9 vs 0.8) and vertical speed kept lower than horizontal.
 
