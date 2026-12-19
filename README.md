@@ -58,7 +58,7 @@ An advanced, pro-grade ghost client aim assist addon for
 
 ---
 
-## 🎯 Why Advanced Aim Assist?
+## Why Advanced Aim Assist?
 
 There are many aim assist addons for Meteor. Here's what sets this one apart:
 
@@ -71,7 +71,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 | Micro-movement                     | White noise jitter          | **Multi-frequency noise** (~0.02°, below AC heuristics) |
 | Hitbox targeting                   | Fixed pixel                 | **Organic roaming** inside the BoundingBox         |
 | Public API                         | ❌                          | ✅ **`getAimAngles()`** for KillAura & friends    |
-| Strict player-only                 | ⚠️ Often includes mobs      | ✅ Only `PlayerEntity`                            |
+| Strict player-only                 | Often includes mobs      | ✅ Only `PlayerEntity`                            |
 
 > [!NOTE]
 > This addon is designed as a **legit / ghost client** assist — it never
@@ -80,7 +80,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 
 ---
 
-## 🆕 What's New — Multi-Target Update
+## What's New — Multi-Target Update
 
 - **Threat-Based Scoring** — Target selection weighs **distance (40%)**, **view angle (30%)**, **target health (20%)**, plus a **10% proximity bonus** for enemies within 3 blocks. The crosshair locks onto the *most dangerous* enemy, not just the nearest one.
 - **Smooth Target Transitions** — Switching targets uses an **ease-in blend over 6 ticks**, mirroring a natural human flick. Overshoot is suppressed during the transition so the crosshair never snaps.
@@ -105,7 +105,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 
 ---
 
-## ✨ Core Features
+## Core Features
 
 ### Targeting
 
@@ -355,7 +355,7 @@ or via chat:
 
 ---
 
-## ❓ FAQ
+## ? FAQ
 
 **Does this work on servers with Grim or Vulcan?**
 The addon is engineered around strict rotation checks (GCD grid, additive-only
@@ -389,7 +389,7 @@ settings fall back to defaults.
 
 ---
 
-## 🛠 Troubleshooting
+## Troubleshooting
 
 | Symptom                                   | Cause / Fix                                                                 |
 | ----------------------------------------- | --------------------------------------------------------------------------- |
