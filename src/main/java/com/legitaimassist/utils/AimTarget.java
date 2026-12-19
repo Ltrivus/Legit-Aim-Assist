@@ -1,4 +1,4 @@
-package com.advancedaimassist.utils;
+package com.legitaimassist.utils;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;

@@ -1,23 +1,23 @@
-package com.advancedaimassist;
+package com.legitaimassist;
 
-import com.advancedaimassist.modules.AdvancedAimAssist;
+import com.legitaimassist.modules.LegitAimAssist;
 import com.mojang.logging.LogUtils;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import org.slf4j.Logger;
 
-public class AdvancedAimAssistAddon extends MeteorAddon {
+public class LegitAimAssistAddon extends MeteorAddon {
     public static final Logger LOG = LogUtils.getLogger();
 
     @Override
     public void onInitialize() {
-        LOG.info("Initializing Advanced Aim Assist");
+        LOG.info("Initializing Legit Aim Assist");
 
-        Modules.get().add(new AdvancedAimAssist());
+        Modules.get().add(new LegitAimAssist());
     }
 
     @Override
     public String getPackage() {
-        return "com.advancedaimassist";
+        return "com.legitaimassist";
     }
 }

@@ -1,4 +1,4 @@
-package com.advancedaimassist.utils;
+package com.legitaimassist.utils;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 

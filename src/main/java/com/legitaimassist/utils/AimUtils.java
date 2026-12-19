@@ -1,4 +1,4 @@
-package com.advancedaimassist.utils;
+package com.legitaimassist.utils;
 
 import meteordevelopment.meteorclient.utils.entity.EntityUtils;
 import java.util.UUID;
@@ -51,7 +51,7 @@ public final class AimUtils {
         return point;
     }
 
-  
+
     public static AimPart rollAimPart() {
         double r = ThreadLocalRandom.current().nextDouble();
         if (r < 0.6) return AimPart.Body;
@@ -96,7 +96,7 @@ public final class AimUtils {
         return Math.toDegrees(Math.acos(dot));
     }
 
-   
+
     public static boolean hasLineOfSight(Vec3 from, Vec3 to, Entity target) {
         if (mc.level == null || mc.player == null) return true;
         ClipContext context = new ClipContext(
@@ -131,7 +131,7 @@ public final class AimUtils {
             if (mc.player == null || mc.getConnection() == null) return 0;
             PlayerInfo entry = mc.getConnection().getPlayerInfo(mc.player.getUUID());
             if (entry == null) return 0;
-            
+
             int ticks = (int) Math.round(entry.getLatency() / 50.0);
             return Mth.clamp(ticks, 0, 5);
         } catch (NullPointerException | IllegalStateException e) {

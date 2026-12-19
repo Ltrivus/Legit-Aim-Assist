@@ -1,4 +1,4 @@
-package com.advancedaimassist.utils;
+package com.legitaimassist.utils;
 
 /**
  * The part of the target's hitbox that the module tries to look at.

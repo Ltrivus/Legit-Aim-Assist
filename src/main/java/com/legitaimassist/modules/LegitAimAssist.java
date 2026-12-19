@@ -1,10 +1,10 @@
-package com.advancedaimassist.modules;
+package com.legitaimassist.modules;
 
-import com.advancedaimassist.utils.AimPart;
-import com.advancedaimassist.utils.AimTarget;
-import com.advancedaimassist.utils.AimUtils;
-import com.advancedaimassist.utils.RotationUtils;
-import com.advancedaimassist.utils.TargetPriority;
+import com.legitaimassist.utils.AimPart;
+import com.legitaimassist.utils.AimTarget;
+import com.legitaimassist.utils.AimUtils;
+import com.legitaimassist.utils.RotationUtils;
+import com.legitaimassist.utils.TargetPriority;
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
@@ -41,12 +41,10 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
-import static meteordevelopment.meteorclient.MeteorClient.mc;
-
 /** * AdvancedAimAssist *  * Changes vs original: *  Exponential ease-out replaced by ease-out-cubic curve for smoother deceleration. *  Micro-tremor uses correlated (Ornstein-Uhlenbeck) noise instead of white noise. *  Overshoot now lasts 2-4 ticks with decay instead of a single tick. *  GCD fix kept ALWAYS active (pre and post delta quantisation).  *  System.nanoTime() instead of currentTimeMillis(). *  Target entity list cached for 2 ticks *  ArrayLists pre-sized. *  Specific exception handling + SLF4J logging. *  Ping compensation + parabolic vertical prediction.*/
-public class AdvancedAimAssist extends Module {
+public class LegitAimAssist extends Module {
 
-    private static final Logger LOG = LoggerFactory.getLogger(AdvancedAimAssist.class);
+    private static final Logger LOG = LoggerFactory.getLogger(LegitAimAssist.class);
 
     // GROUPS
     private final SettingGroup sgGeneral   = settings.createGroup("General");
@@ -343,7 +341,7 @@ public class AdvancedAimAssist extends Module {
     private double  tremorPitch = 0.0;
 
     //Visual naturalness state
-    private long    trackStartNs = 0L;    
+    private long    trackStartNs = 0L;
     private int     fatigueTicks = 0;
     private double  prevAimX    = 0.0;
     private double  prevAimY    = 0.0;
@@ -368,21 +366,21 @@ public class AdvancedAimAssist extends Module {
     private float   prevStepPitch = 0f;
     private int     skipTickCounter = 0;
 
-    
-    private double  speedMod       = 0.0;  
-    private double  yawEasePower   = 3.0;  
+
+    private double  speedMod       = 0.0;
+    private double  yawEasePower   = 3.0;
     private double  pitchEasePower = 2.4;
     private boolean settlePauseRolled = false;
 
-  
+
     private AimPart currentAimPart = AimPart.Body;
     private int     aimPartTicks   = 0;
     private static final int AIM_PART_REROLL_TICKS = 10;
 
-   
+
     private Entity  renderTarget;
-    private double  circleFade = 0.0;  
-    private double  circleTime = 0.0; 
+    private double  circleFade = 0.0;
+    private double  circleTime = 0.0;
     private static final double CIRCLE_FADE_SECONDS = 0.25;
 
     private final List<AimTarget> targetCache = new ArrayList<>(16);
@@ -391,7 +389,7 @@ public class AdvancedAimAssist extends Module {
     private static final int TARGET_CACHE_TTL = 2;
 
     // CTOR
-    public AdvancedAimAssist() {
+    public LegitAimAssist() {
         super(Categories.Combat, "advanced-aim-assist",
               "ease-out-cubic, correlated tremor, GCD bypass.");
     }
@@ -478,7 +476,7 @@ public class AdvancedAimAssist extends Module {
 
     // public API
     public float[] getAimAngles(Entity targetEntity) {
-        
+
         return anglesFromPoint(computeAimPointOnce(targetEntity, false));
     }
 
@@ -492,7 +490,7 @@ public class AdvancedAimAssist extends Module {
     }
 
     private Vec3 buildInterpolatedAimPoint(Entity entity) {
-       
+
         return computeAimPointOnce(entity, true);
     }
 
@@ -500,26 +498,26 @@ public class AdvancedAimAssist extends Module {
         if (entity == null || mc.player == null) return null;
         final Random rng = ThreadLocalRandom.current();
         final double jitter = jitterIntensity.get();
-        
+
         Vec3 base = null;
         try {
-            base = AimUtils.getAimPoint(entity, currentAimPart, false, 0); 
+            base = AimUtils.getAimPoint(entity, currentAimPart, false, 0);
         } catch (NullPointerException | IllegalStateException e) {
             LOG.debug("getAimPoint failed", e);
             return null;
         }
         if (base == null) return null;
 
-        
+
         if (prediction.get() && mc.player != null) {
             Vec3 targetVel = entity.getDeltaMovement();
             Vec3 playerVel = mc.player.getDeltaMovement();
-            int   ticks     = getEffectivePredictionTicks(entity); 
+            int   ticks     = getEffectivePredictionTicks(entity);
 
-           
+
             double relX = (targetVel.x - playerVel.x * 0.40) * ticks * 0.85;
             double relZ = (targetVel.z - playerVel.z * 0.40) * ticks * 0.85;
-            
+
             double relY = entity.onGround()
                 ? 0.0
                 : AimUtils.predictVerticalOffset(targetVel.y, ticks) * 0.50;
@@ -534,7 +532,7 @@ public class AdvancedAimAssist extends Module {
             base = base.add(relX, relY, relZ);
         }
 
-      
+
         if (arcCurvature.get() > 0.0 && jitter > 0.0 && mc.player != null) {
             Vec3 eye = mc.player.getEyePosition();
             Vec3 toTarget = base.subtract(eye);
@@ -565,7 +563,7 @@ public class AdvancedAimAssist extends Module {
 
         // --- Visual naturalness: prediction inaccuracy
         if (prediction.get() && jitter > 0.0) {
-            double inaccuracy = humanVariation.get() * 0.2 * jitter; 
+            double inaccuracy = humanVariation.get() * 0.2 * jitter;
             base = base.add(
                 (rng.nextDouble() - 0.5) * inaccuracy,
                 (rng.nextDouble() - 0.5) * inaccuracy * 0.6,
@@ -573,11 +571,11 @@ public class AdvancedAimAssist extends Module {
             );
         }
 
-        
 
-        
+
+
         if (advanceInterpolation && hasPrevAim) {
-            
+
             double lagFactor = Math.min(1.0, 0.95 + (rng.nextDouble() - 0.5) * 0.06 * jitter);
             base = new Vec3(
                 prevAimX + (base.x - prevAimX) * lagFactor,
@@ -592,7 +590,7 @@ public class AdvancedAimAssist extends Module {
             hasPrevAim = true;
         }
 
-      
+
         if (advanceInterpolation) {
             double breathAmp = (0.005 + humanVariation.get() * 0.05) * jitter;
             double innov     = breathAmp * Math.sqrt(1.0 - BREATH_CORRELATION * BREATH_CORRELATION);
@@ -602,7 +600,7 @@ public class AdvancedAimAssist extends Module {
         }
         base = base.add(breathX, breathY, breathZ);
 
-      
+
         double marginX = Math.min(0.05, (b.maxX - b.minX) * 0.4);
         double marginY = Math.min(0.05, (b.maxY - b.minY) * 0.4);
         double marginZ = Math.min(0.05, (b.maxZ - b.minZ) * 0.4);
@@ -614,7 +612,7 @@ public class AdvancedAimAssist extends Module {
         return base;
     }
 
-    
+
     private AimPart resolveAimPart() {
         AimPart setting = hitboxTarget.get();
         if (setting != AimPart.Random) {
@@ -629,12 +627,12 @@ public class AdvancedAimAssist extends Module {
     }
 
     private int getEffectivePredictionTicks(Entity entity) {
-        
+
         if (!prediction.get() || mc.player == null || entity == null) return 0;
         int base = predictionTicks.get();
         int pingTicks = AimUtils.getPingTicks();
         int effective = base + pingTicks;
-       
+
         try {
             double dist = mc.player.getEyePosition().distanceTo(entity.position());
             if (dist < 2.5) effective = Math.max(0, effective - 1);
@@ -670,11 +668,11 @@ public class AdvancedAimAssist extends Module {
             float currentYaw   = mc.player.getYRot();
             float currentPitch = mc.player.getXRot();
 
-           
+
             final float tickStartYaw   = currentYaw;
             final float tickStartPitch = currentPitch;
 
-            
+
             final Vec3 eyePos     = mc.player.getEyePosition();
             final Vec3 startLook  = AimUtils.getLookVector(currentYaw, currentPitch);
             final double rangeVal  = range.get();
@@ -682,7 +680,7 @@ public class AdvancedAimAssist extends Module {
             final Random rng       = ThreadLocalRandom.current();
             final double jitter    = jitterIntensity.get();
 
-           
+
             float manualDeltaYaw   = Mth.wrapDegrees(currentYaw - lastPlayerYaw);
             float manualDeltaPitch = currentPitch - lastPlayerPitch;
 
@@ -696,14 +694,14 @@ public class AdvancedAimAssist extends Module {
             if (switchCooldownTicks > 0) switchCooldownTicks--;
             if (cycleTimer         > 0) cycleTimer--;
 
-            
+
             AimPart effectivePart = resolveAimPart();
 
             Entity found = findBestTarget(rangeVal, escapeVal, eyePos, startLook, effectivePart);
             if (found != target && found != null) {
-                
+
                 if (target == null || switchCooldownTicks <= 0) {
-                  
+
                     target = found;
                     inSwitchTransition = true;
                     switchTransitionTicks = SWITCH_TRANSITION_DURATION;
@@ -725,7 +723,7 @@ public class AdvancedAimAssist extends Module {
                 lastPlayerYaw = currentYaw; lastPlayerPitch = currentPitch; return;
             }
 
-           
+
             Vec3 aimPoint = buildInterpolatedAimPoint(target);
             if (aimPoint == null) { clearAssist(currentYaw, currentPitch); return; }
             float[] angles = anglesFromPoint(aimPoint);
@@ -734,16 +732,16 @@ public class AdvancedAimAssist extends Module {
             double wantedYaw   = angles[0];
             double wantedPitch = angles[1];
 
-            
+
             final boolean silent = aimMode.get() == AimMode.Silent;
             final float baseYaw   = silent ? (float) Rotations.serverYaw   : currentYaw;
             final float basePitch = silent ? (float) Rotations.serverPitch : currentPitch;
             final Vec3 baseLook  = silent ? AimUtils.getLookVector(baseYaw, basePitch) : startLook;
 
-            
+
             double currentAngleToTarget = AimUtils.getAngle(baseLook, eyePos, aimPoint);
 
-            
+
             if (microOvershoot.get() && !inSwitchTransition) {
                 double rawCheckDist = Math.abs(Mth.wrapDegrees(wantedYaw - baseYaw));
                 if (rawCheckDist > 20.0 && currentAngleToTarget > 12.0
@@ -763,20 +761,20 @@ public class AdvancedAimAssist extends Module {
                 overshootTicksLeft--;
             }
 
-           
+
             if (autoAttack.get() && mc.gameMode != null
                 && mc.player.getAttackStrengthScale(0.5f) >= 1.0f
                 && rng.nextDouble() < 0.4) {
-                
+
                 if (AimUtils.getAngle(baseLook, eyePos, aimPoint) < 4.0) {
                     mc.gameMode.attack(mc.player, target);
-                   
+
                     meteordevelopment.meteorclient.utils.player.SwingMode.Both.attackSwing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                   
+
                 }
             }
 
-            
+
             boolean playerSteeringAway =
                 Math.abs(manualDeltaYaw) > 0.25f
                 && Math.signum(manualDeltaYaw) != Math.signum(
@@ -786,24 +784,24 @@ public class AdvancedAimAssist extends Module {
                 clearAssist(currentYaw, currentPitch); return;
             }
 
-            
+
             if (humanVariation.get() > 0 && jitter > 0.0) {
                 double dt = 1.0 / 20.0;
                 double theta = 1.5;
-                double sigma = humanVariation.get() * 0.6; 
+                double sigma = humanVariation.get() * 0.6;
                 double sqrtDt = Math.sqrt(dt);
                 tremorYaw   += -theta * tremorYaw   * dt + sigma * rng.nextGaussian() * sqrtDt;
                 tremorPitch += -theta * tremorPitch * dt + sigma * 0.6 * rng.nextGaussian() * sqrtDt;
-                /
+
                 double tremorMax = humanVariation.get() * 2.0;
                 tremorYaw   = Mth.clamp(tremorYaw,   -tremorMax, tremorMax);
                 tremorPitch = Mth.clamp(tremorPitch, -tremorMax, tremorMax);
-               
+
                 wantedYaw   += tremorYaw * 0.1 * jitter;
                 wantedPitch  = Mth.clamp(wantedPitch + tremorPitch * 0.1 * jitter, -90.0, 90.0);
             }
 
-           
+
             if (gcdFix.get()) {
                 wantedYaw   = RotationUtils.applyGCD(baseYaw,   wantedYaw);
                 wantedPitch = RotationUtils.applyGCD(basePitch, wantedPitch);
@@ -815,7 +813,7 @@ public class AdvancedAimAssist extends Module {
             double absPitch      = Math.abs(rawDeltaPitch);
 
             if (absYaw < 0.0005 && absPitch < 0.0005) {
-             
+
                 prevStepYaw     = 0f;
                 prevStepPitch   = 0f;
                 lastPlayerYaw   = tickStartYaw;
@@ -823,7 +821,7 @@ public class AdvancedAimAssist extends Module {
                 return;
             }
 
-            
+
             double transitionFactor = 1.0;
             if (inSwitchTransition) {
                 switchTransitionTicks--;
@@ -831,14 +829,14 @@ public class AdvancedAimAssist extends Module {
                     inSwitchTransition = false;
                 } else {
                     transitionFactor = 1.0 - (switchTransitionTicks / (double) SWITCH_TRANSITION_DURATION);
-                   
+
                     transitionFactor = transitionFactor * transitionFactor;
-                    
+
                     transitionFactor = Math.max(transitionFactor, 0.3);
                 }
             }
 
-           
+
             if (skipTickCounter > 0) {
                 skipTickCounter--;
             } else if (rng.nextDouble() < 0.015) {
@@ -848,7 +846,7 @@ public class AdvancedAimAssist extends Module {
                 return;
             }
 
-          
+
             if (!settlePauseRolled && absYaw < 1.5 && absPitch < 1.5) {
                 settlePauseRolled = true;
                 if (rng.nextDouble() < 0.30) {
@@ -858,7 +856,7 @@ public class AdvancedAimAssist extends Module {
                 }
             }
 
-            
+
             float maxYawTick   = (float) (horizontalSpeed.get() / 20.0);
             float maxPitchTick = (float) (verticalSpeed.get()   / 20.0);
             double glue        = Mth.clamp(stickyGlue.get(), 0.1, 1.0);
@@ -867,7 +865,7 @@ public class AdvancedAimAssist extends Module {
             double manualMagnitude = Math.hypot(manualDeltaYaw, manualDeltaPitch);
             double synergyFactor   = manualMagnitude > 0.02f ? 1.0 : 0.42;
 
-           
+
             double tYaw  = Math.min(absYaw   / 25.0, 1.0);
             double tPitch = Math.min(absPitch / 20.0, 1.0);
             double easeYaw   = 1.0 - Math.pow(1.0 - tYaw,   yawEasePower);
@@ -878,7 +876,7 @@ public class AdvancedAimAssist extends Module {
             double stepY = maxYawTick   * expFactorYaw   * (0.65 + 0.35 * glue) * (1.0 - smooth * 0.35) * synergyFactor * transitionFactor;
             double stepP = maxPitchTick * expFactorPitch * (0.60 + 0.40 * glue) * (1.0 - (smooth * 1.20) * 0.35) * synergyFactor * transitionFactor;
 
-            
+
             float targetAngularSpeedYaw = 0f, targetAngularSpeedPitch = 0f;
             if (target != null) {
                 Vec3 vel    = target.getDeltaMovement();
@@ -893,7 +891,7 @@ public class AdvancedAimAssist extends Module {
                 }
             }
 
-            
+
             float floorYaw   = Math.max(targetAngularSpeedYaw * 0.10f, 0.03f);
             float floorPitch = Math.max(targetAngularSpeedPitch * 0.10f, 0.02f);
 
@@ -906,7 +904,7 @@ public class AdvancedAimAssist extends Module {
             finalStepYaw   = (float) Math.min(finalStepYaw,   absYaw);
             finalStepPitch = (float) Math.min(finalStepPitch, absPitch);
 
-          
+
             speedMod += -1.5 * speedMod * 0.05 + 0.07 * rng.nextGaussian() * Math.sqrt(0.05);
             speedMod  = Mth.clamp(speedMod, -0.10, 0.10);
             double jitterScale = Mth.clamp(jitter * 25.0, 0.3, 1.5);
@@ -914,7 +912,7 @@ public class AdvancedAimAssist extends Module {
             finalStepYaw   = (float) (finalStepYaw   * speedMul);
             finalStepPitch = (float) (finalStepPitch * speedMul);
 
-           
+
             if (trackStartNs == 0L) trackStartNs = now;
             if (now - trackStartNs > 2_000_000_000L) {
                 fatigueTicks++;
@@ -924,7 +922,7 @@ public class AdvancedAimAssist extends Module {
                 }
             }
 
-          
+
             double maxYawJerk   = 2.0;
             double maxPitchJerk = 1.4;
             double yawDelta   = finalStepYaw   - prevStepYaw;
@@ -936,7 +934,7 @@ public class AdvancedAimAssist extends Module {
             prevStepYaw    = finalStepYaw;
             prevStepPitch  = finalStepPitch;
 
-          
+
             if (absYaw < 1.5 && absPitch < 1.5) {
                 double snapFactor = Math.min(1.0, 0.68 + (rng.nextDouble() - 0.5) * 0.14);
                 finalStepYaw   = (float) (absYaw   * snapFactor);
@@ -946,7 +944,7 @@ public class AdvancedAimAssist extends Module {
             float yawStep   = finalStepYaw   * (float) Math.signum(rawDeltaYaw);
             float pitchStep = finalStepPitch * (float) Math.signum(rawDeltaPitch);
 
-           
+
             if (rng.nextDouble() < 0.2) {
                 yawStep += (rng.nextFloat() - 0.5f) * 0.0005f * (float) jitter;
             }
@@ -963,7 +961,7 @@ public class AdvancedAimAssist extends Module {
             float finalYaw   = baseYaw   + yawStep;
             float finalPitch = Mth.clamp(basePitch + pitchStep, -90.0f, 90.0f);
 
-          
+
 
             if (!Float.isFinite(finalYaw) || !Float.isFinite(finalPitch)) {
                 clearAssist(currentYaw, currentPitch); return;
@@ -974,12 +972,12 @@ public class AdvancedAimAssist extends Module {
                     mc.player.setYRot(finalYaw);
                     mc.player.setXRot(finalPitch);
                 } else {
-                    
+
                     Rotations.rotate(finalYaw, finalPitch);
                 }
             }
 
-            
+
             lastPlayerYaw   = tickStartYaw;
             lastPlayerPitch = tickStartPitch;
 
@@ -1000,7 +998,7 @@ public class AdvancedAimAssist extends Module {
 
     private void clearAssist(float y, float p) {
         hasPrevAim     = false;
-        
+
         lastPlayerYaw   = y;
         lastPlayerPitch = p;
         target          = null;
@@ -1035,10 +1033,10 @@ public class AdvancedAimAssist extends Module {
 
     // TARGETING
     private void onTargetChanged() {
-        
+
         prevStepYaw        = 0f;
         prevStepPitch      = 0f;
-       
+
         if (ThreadLocalRandom.current().nextBoolean()) {
             yawEasePower   = 3.2;
             pitchEasePower = 2.1 + ThreadLocalRandom.current().nextDouble() * 0.7;
@@ -1049,7 +1047,7 @@ public class AdvancedAimAssist extends Module {
         settlePauseRolled  = false;
         overshootTicksLeft = 0;
         overshootDuration  = 0;
-        
+
         aimPartTicks   = 0;
         resolveAimPart();
         hasPrevAim     = false;
@@ -1067,13 +1065,13 @@ public class AdvancedAimAssist extends Module {
         }
     }
 
-  
+
     private Entity findBestTarget(double rangeVal, double escapeVal, Vec3 eye, Vec3 look, AimPart part) {
         try {
-            
+
             if (target == null) targetCacheAge = 0;
 
-            
+
             boolean cycleMode = multiTarget.get() && multiTargetMode.get() == MultiTargetMode.Cycle;
             if (sticky.get() && !cycleMode && target != null && isValidStickyTarget(target, rangeVal, escapeVal, eye, look, part)) {
                 return target;
@@ -1083,7 +1081,7 @@ public class AdvancedAimAssist extends Module {
         final double  halfFov         = fovVal / 2.0;
         final boolean useFov          = fovVal < 360.0;
         final boolean throughWallsVal = throughWalls.get();
-        
+
         final TargetPriority prio = multiTarget.get()
             ? switch (multiTargetMode.get()) {
                 case LowestHealth -> TargetPriority.LowestHealth;
@@ -1092,7 +1090,7 @@ public class AdvancedAimAssist extends Module {
               }
             : priority.get();
 
-        
+
         if (targetCacheAge <= 0 || targetEntityCache.isEmpty()) {
             targetEntityCache.clear();
             if (mc.level != null) {
@@ -1122,7 +1120,7 @@ public class AdvancedAimAssist extends Module {
 
         if (targetCache.isEmpty()) return null;
 
-        
+
         targetCache.sort((t1, t2) -> switch (prio) {
             case Closest -> Double.compare(t1.distance(), t2.distance());
             case LowestHealth -> {
@@ -1149,7 +1147,7 @@ public class AdvancedAimAssist extends Module {
                 int nextIndex = (currentIndex + 1) % targetCache.size();
                 return targetCache.get(nextIndex).entity();
             }
-            
+
             for (AimTarget candidate : targetCache) {
                 if (candidate.entity() == target) return target;
             }
@@ -1162,7 +1160,7 @@ public class AdvancedAimAssist extends Module {
         }
     }
 
-   
+
     private boolean isValidTarget(Entity entity) {
         if (entity == null || entity == mc.player || entity == mc.getCameraEntity()) return false;
         if (!(entity instanceof LivingEntity)) return false;
@@ -1178,7 +1176,7 @@ public class AdvancedAimAssist extends Module {
         if (entity instanceof Villager || entity instanceof WanderingTrader) {
             return targetNpcs.get();
         }
-        
+
         return !types.isEmpty();
     }
 
@@ -1199,7 +1197,7 @@ public class AdvancedAimAssist extends Module {
         Color outline  = circleOutlineColor.get();
         int   seg      = circleSegments.get();
 
-      
+
         Vec3  pos    = renderTarget.getPosition(event.tickDelta);
         double y      = pos.y + circleHeight.get();
         double height = renderTarget.getBbHeight();
@@ -1207,7 +1205,7 @@ public class AdvancedAimAssist extends Module {
         double ease = 1.0 - Math.pow(1.0 - circleFade, 3.0);
         double r    = circleRadius.get() * (1.6 - 0.6 * ease) * (1.0 + 0.03 * Math.sin(circleTime * 3.0));
 
-        
+
         double scanPhase = circleTime * 2.2;
         double scan = height * (0.5 - 0.5 * Math.cos(scanPhase));
         double tail = Mth.clamp(scan - height * 0.35 * Math.sin(scanPhase), 0.0, height);
@@ -1219,7 +1217,7 @@ public class AdvancedAimAssist extends Module {
         }
         if (mode.lines()) {
             double a = outline.a * ease;
-            
+
             drawBand(mesh, pos, r, y, a * 0.35, r * 1.3, y, 0.0, outline, seg, 1, 0.0, false);
             drawBand(mesh, pos, r * 0.95, y, a * 0.3, r, y, a * 0.3, outline, seg, 1, 0.0, false);
             drawBand(mesh, pos, r * 0.91, y, a, r, y, a, outline, seg, 2, circleTime * 2.4, true);
@@ -1228,7 +1226,7 @@ public class AdvancedAimAssist extends Module {
         }
     }
 
-   
+
     private static void drawBand(MeshBuilder mesh, Vec3 center,
                                  double r1, double y1, double a1,
                                  double r2, double y2, double a2,
@@ -1260,7 +1258,7 @@ public class AdvancedAimAssist extends Module {
 
     @Override
     public String getInfoString() {
-        
+
         return target != null ? AimUtils.getName(target) : "";
     }
 }

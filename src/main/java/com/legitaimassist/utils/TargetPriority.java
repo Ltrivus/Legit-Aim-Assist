@@ -1,4 +1,4 @@
-package com.advancedaimassist.utils;
+package com.legitaimassist.utils;
 
 /**
  * How the module chooses between multiple valid targets.
