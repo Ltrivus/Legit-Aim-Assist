@@ -94,20 +94,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 - **New Target Marker** — Smooth lock-on animation, rotating comet arcs, glow, and a scan that sweeps the target from feet to head.
 - **Full 360° FOV Slider** — The `fov` slider now covers the whole range.
 
----
 
-## addon flowchart
-
-<div align="center">
-
-<img width="3187" height="11805" alt="proyectimg (1)" src="https://github.com/user-attachments/assets/b831fd7c-4324-4858-b124-df57d94c7f71" />
-
-
-*diagram explaining how the add-on works*
-
-</div>
-
----
 
 ## Core Features
 
