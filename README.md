@@ -137,7 +137,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 
 ---
 
-## ⚡ Quick Start
+## Quick Start
 
 ```text
 1. Drop Meteor Client + the addon jar for your Minecraft version into .minecraft/mods
@@ -148,7 +148,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 
 ---
 
-## ✅ Requirements
+## Requirements
 
 | Requirement        | Version                 | Notes                                                 |
 | ------------------ | ----------------------- | ----------------------------------------------------- |
@@ -166,7 +166,7 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 
 ---
 
-## 🔨 Building
+## Building
 
 ```bash
 # 1. Clone the repository
@@ -197,7 +197,7 @@ dependency error, run `./gradlew --refresh-dependencies build`.
 
 ---
 
-## 📥 Installing
+## Installing
 
 1. Install **Fabric Loader** for your Minecraft version (`1.21.11` or `26.3`).
 2. Download **Fabric API** and **Meteor Client** for the same version.
@@ -334,7 +334,7 @@ or via chat:
 
 ---
 
-## 🎮 Multi-Target PvP Tips
+##  Multi-Target PvP Tips
 
 - **Keep `sticky-target` on.** Constant target flipping is the single most obvious
   signature of an assist. Sticky locking makes your crosshair behave like a
@@ -410,7 +410,7 @@ versions, your config code (copy button in the module window), and reproduction 
 
 ---
 
-## 💖 Support the Project
+## Support the Project
 
 - ⭐ **Star the repository** — it directly helps visibility.
 - 🐛 **Report issues** with logs and steps to reproduce.
@@ -449,7 +449,7 @@ versions, your config code (copy button in the module window), and reproduction 
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository and create a branch:
    `git checkout -b feature/my-feature`
@@ -463,7 +463,7 @@ behaviour, or anything that breaks the additive-pull design.
 
 ---
 
-## 📄 License & Disclaimer
+## License & Disclaimer
 
 Licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
 
