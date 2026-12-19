@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "id": "advanced-aim-assist",
+  "id": "legit-aim-assist",
   "version": "${version}",
-  "name": "Advanced Aim Assist",
-  "description": "An advanced aim assist addon for Meteor Client with multiple targeting, rotation and anti-detection modes.",
+  "name": "Legit Aim Assist",
+  "description": "An legit aim assist addon for Meteor Client with multiple targeting, rotation and anti-detection modes.",
   "authors": [
     "FaydevOps"
   ],
   "contact": {
     "sources": "https://github.com/FaydevOps/Advanced-Aim-Assist"
   },
-  "icon": "assets/advanced-aim-assist/icon.png",
+  "icon": "assets/legit-aim-assist/icon.png",
   "environment": "client",
   "entrypoints": {
     "meteor": [
