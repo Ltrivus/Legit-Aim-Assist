@@ -25,11 +25,6 @@ public final class AimUtils {
         return entity instanceof LivingEntity living && (living.isDeadOrDying() || living.getHealth() <= 0);
     }
 
-    /**
-     * Returns the point to aim at inside the target's bounding box.
-     * Weighted random selection (favoring center-mass Body) and dampened prediction
-     * ensure zero missed hits in fast PvP.
-     */
     public static Vec3 getAimPoint(Entity entity, AimPart part, boolean prediction, int predictionTicks) {
         AABB box = entity.getBoundingBox();
 
@@ -56,10 +51,7 @@ public final class AimUtils {
         return point;
     }
 
-    /**
-     * Weighted random aim part (favoring center-mass Body). Callers that want a
-     * stable part across ticks should roll once and cache the result.
-     */
+  
     public static AimPart rollAimPart() {
         double r = ThreadLocalRandom.current().nextDouble();
         if (r < 0.6) return AimPart.Body;
@@ -104,10 +96,7 @@ public final class AimUtils {
         return Math.toDegrees(Math.acos(dot));
     }
 
-    /**
-     * Strict line of sight check using world block raycasting to prevent targeting through walls,
-     * combined with entity visibility check.
-     */
+   
     public static boolean hasLineOfSight(Vec3 from, Vec3 to, Entity target) {
         if (mc.level == null || mc.player == null) return true;
         ClipContext context = new ClipContext(
@@ -136,15 +125,13 @@ public final class AimUtils {
     }
 
     /**
-     * Ping compensation helper: converts the player's network latency to an
-     * equivalent number of ticks (20 TPS). Used to adjust prediction lookahead.
-     */
+     * Ping compensation*/
     public static int getPingTicks() {
         try {
             if (mc.player == null || mc.getConnection() == null) return 0;
             PlayerInfo entry = mc.getConnection().getPlayerInfo(mc.player.getUUID());
             if (entry == null) return 0;
-            // FIX 16: clamp latency-derived ticks to a sane upper bound.
+            
             int ticks = (int) Math.round(entry.getLatency() / 50.0);
             return Mth.clamp(ticks, 0, 5);
         } catch (NullPointerException | IllegalStateException e) {
@@ -154,7 +141,7 @@ public final class AimUtils {
 
     /**
      * Simple parabolic vertical prediction for falling targets.
-     * Simulates Minecraft gravity (~0.08/tick) and drag (~0.98) over {@code ticks}.
+     * Simulates Minecraft gravity (~0.08/tick) and drag (~0.98)
      */
     public static double predictVerticalOffset(double velocityY, int ticks) {
         double y = 0.0;
