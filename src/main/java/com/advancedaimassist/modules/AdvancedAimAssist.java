@@ -43,25 +43,12 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
-/**
- * AdvancedAimAssist — (refactored)
- *
- * Changes vs original:
- *  - Exponential ease-out replaced by ease-out-cubic curve for smoother deceleration.
- *  - Micro-tremor uses correlated (Ornstein-Uhlenbeck) noise instead of white noise.
- *  - Overshoot now lasts 2-4 ticks with decay instead of a single tick.
- *  - GCD fix kept ALWAYS active (pre and post delta quantisation).
- *  - System.nanoTime() instead of currentTimeMillis().
- *  - Target entity list cached for 2 ticks.
- *  - ArrayLists pre-sized.
- *  - Specific exception handling + SLF4J logging.
- *  - Ping compensation + parabolic vertical prediction.
- */
+/** * AdvancedAimAssist *  * Changes vs original: *  Exponential ease-out replaced by ease-out-cubic curve for smoother deceleration. *  Micro-tremor uses correlated (Ornstein-Uhlenbeck) noise instead of white noise. *  Overshoot now lasts 2-4 ticks with decay instead of a single tick. *  GCD fix kept ALWAYS active (pre and post delta quantisation).  *  System.nanoTime() instead of currentTimeMillis(). *  Target entity list cached for 2 ticks *  ArrayLists pre-sized. *  Specific exception handling + SLF4J logging. *  Ping compensation + parabolic vertical prediction.*/
 public class AdvancedAimAssist extends Module {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdvancedAimAssist.class);
 
-    // ------------------------------------------------------------------ groups
+    // GROUPS
     private final SettingGroup sgGeneral   = settings.createGroup("General");
     private final SettingGroup sgPro       = settings.createGroup("Pro Settings");
     private final SettingGroup sgHuman     = settings.createGroup("Humanization");
@@ -70,11 +57,11 @@ public class AdvancedAimAssist extends Module {
     private final SettingGroup sgChecks    = settings.createGroup("Checks");
     private final SettingGroup sgRender    = settings.createGroup("Render");
 
-    // ------------------------------------------------------------------ enums
+    // ENUMS
     public enum AimMode        { Client, Assist, Silent }
     public enum MultiTargetMode { Closest, LowestHealth, Angle, Cycle }
 
-    // ------------------------------------------------------------------ General
+    // GENERAL
     private final Setting<AimMode> aimMode = sgGeneral.add(new EnumSetting.Builder<AimMode>()
         .name("aim-mode")
         .description("Client/Assist: visual rotation assist. Silent: server-side only.")
@@ -142,7 +129,7 @@ public class AdvancedAimAssist extends Module {
         .defaultValue(false)
         .build());
 
-    // ------------------------------------------------------------------ Pro
+    // PRO
     private final Setting<Double> stickyGlue = sgPro.add(new DoubleSetting.Builder()
         .name("sticky-glue-strength")
         .description("Adhesion force. Higher = tighter tracking without lag.")
@@ -155,7 +142,7 @@ public class AdvancedAimAssist extends Module {
         .defaultValue(0.05).range(0.0, 3.0).sliderRange(0.0, 2.0)
         .build());
 
-    // ------------------------------------------------------------------ Humanization
+    //HUMANIZATION
     private final Setting<Double> smoothness = sgHuman.add(new DoubleSetting.Builder()
         .name("smoothness")
         .description("Exponential damping factor. Lower = crisp snap. Higher = soft cinematic ease-out.")
@@ -216,7 +203,7 @@ public class AdvancedAimAssist extends Module {
         .visible(realisticTiming::get)
         .build());
 
-    // ------------------------------------------------------------------ Targeting
+    //TARGETING
     private final Setting<AimPart> hitboxTarget = sgTargeting.add(new EnumSetting.Builder<AimPart>()
         .name("hitbox-target").description("Target zone within the enemy hitbox.")
         .defaultValue(AimPart.Head)
@@ -258,7 +245,7 @@ public class AdvancedAimAssist extends Module {
         .visible(sticky::get)
         .build());
 
-    // ------------------------------------------------------------------ Multi-Target
+    // MULTI-TARGET
     private final Setting<Boolean> multiTarget = sgMulti.add(new BoolSetting.Builder()
         .name("multi-target").description("Enable multi-target prioritisation logic.")
         .defaultValue(true)
@@ -282,7 +269,7 @@ public class AdvancedAimAssist extends Module {
         .visible(() -> multiTarget.get() && multiTargetMode.get() == MultiTargetMode.Cycle)
         .build());
 
-    // ------------------------------------------------------------------ Checks
+    // CHECKS
     private final Setting<Boolean> throughWalls = sgChecks.add(new BoolSetting.Builder()
         .name("through-walls").description("Target entities through solid blocks.")
         .defaultValue(false)
@@ -293,7 +280,7 @@ public class AdvancedAimAssist extends Module {
         .defaultValue(false)
         .build());
 
-    // ------------------------------------------------------------------ Render
+    // RENDER
     private final Setting<Boolean> renderCircle = sgRender.add(new BoolSetting.Builder()
         .name("target-circle").description("Draw an animated marker around the locked target.")
         .defaultValue(true)
@@ -335,7 +322,7 @@ public class AdvancedAimAssist extends Module {
         .visible(renderCircle::get)
         .build());
 
-    // ------------------------------------------------------------------ State
+    //STATE
     private Entity  target;
     private long    reactionReadyAt;
     private int     switchCooldownTicks;
@@ -351,11 +338,11 @@ public class AdvancedAimAssist extends Module {
     private double  overshootYawOffset   = 0.0;
     private double  overshootPitchOffset  = 0.0;
 
-    // Correlated micro-tremor state (Ornstein-Uhlenbeck)
+    //Correlated micro-tremor state
     private double  tremorYaw   = 0.0;
     private double  tremorPitch = 0.0;
 
-    // Visual naturalness state
+    //Visual naturalness state
     private long    trackStartNs = 0L;    // for fatigue simulation
     private int     fatigueTicks = 0;
     private double  prevAimX    = 0.0;
@@ -403,13 +390,13 @@ public class AdvancedAimAssist extends Module {
     private int targetCacheAge = 0;
     private static final int TARGET_CACHE_TTL = 2;
 
-    // ------------------------------------------------------------------ ctor
+    // CTOR
     public AdvancedAimAssist() {
         super(Categories.Combat, "advanced-aim-assist",
               "ease-out-cubic, correlated tremor, GCD bypass.");
     }
 
-    // ------------------------------------------------------------------ lifecycle
+    // LIFECYCLE
     private void resetState() {
         target             = null;
         renderTarget       = null;
@@ -489,7 +476,7 @@ public class AdvancedAimAssist extends Module {
         }
     }
 
-    // ------------------------------------------------------------------ public API
+    // public API
     public float[] getAimAngles(Entity targetEntity) {
         // FIX 2: external clients only; do not advance interpolation state.
         return anglesFromPoint(computeAimPointOnce(targetEntity, false));
@@ -609,10 +596,7 @@ public class AdvancedAimAssist extends Module {
             hasPrevAim = true;
         }
 
-        // Breathing/drift: single non-periodic micro-jitter (FIX 3: applied once).
-        // FIX 12: recalibrated so the human-variation slider has a visible effect.
-        // Correlated (AR(1)) so it drifts smoothly; white noise here made the
-        // crosshair hop one GCD step back and forth while on target.
+      
         if (advanceInterpolation) {
             double breathAmp = (0.005 + humanVariation.get() * 0.05) * jitter;
             double innov     = breathAmp * Math.sqrt(1.0 - BREATH_CORRELATION * BREATH_CORRELATION);
@@ -622,9 +606,7 @@ public class AdvancedAimAssist extends Module {
         }
         base = base.add(breathX, breathY, breathZ);
 
-        // Clamp final aim point inside the target hitbox (with small inner margin)
-        // so the attack raycast actually connects instead of grazing the edge.
-        // FIX 15: margin scales down on tiny hitboxes so min <= max always holds.
+      
         double marginX = Math.min(0.05, (b.maxX - b.minX) * 0.4);
         double marginY = Math.min(0.05, (b.maxY - b.minY) * 0.4);
         double marginZ = Math.min(0.05, (b.maxZ - b.minZ) * 0.4);
@@ -636,11 +618,7 @@ public class AdvancedAimAssist extends Module {
         return base;
     }
 
-    /**
-     * FIX 10: resolves {@link #currentAimPart}. A fixed setting is applied directly;
-     * {@link AimPart#Random} is rolled once and held for {@link #AIM_PART_REROLL_TICKS}
-     * ticks (or until the target changes) so the aim point does not jump every tick.
-     */
+    
     private AimPart resolveAimPart() {
         AimPart setting = hitboxTarget.get();
         if (setting != AimPart.Random) {
@@ -655,12 +633,12 @@ public class AdvancedAimAssist extends Module {
     }
 
     private int getEffectivePredictionTicks(Entity entity) {
-        // FIX 7: use the provided entity instead of the module-level target field.
+        
         if (!prediction.get() || mc.player == null || entity == null) return 0;
         int base = predictionTicks.get();
         int pingTicks = AimUtils.getPingTicks();
         int effective = base + pingTicks;
-        // Reduce prediction for close targets (less needed, more detectable)
+       
         try {
             double dist = mc.player.getEyePosition().distanceTo(entity.position());
             if (dist < 2.5) effective = Math.max(0, effective - 1);
@@ -669,7 +647,7 @@ public class AdvancedAimAssist extends Module {
         return Mth.clamp(effective, 0, 5);
     }
 
-    // ------------------------------------------------------------------ tick
+
     @EventHandler
     private void onTick(TickEvent.Post event) {
         try {
@@ -696,11 +674,11 @@ public class AdvancedAimAssist extends Module {
             float currentYaw   = mc.player.getYRot();
             float currentPitch = mc.player.getXRot();
 
-            // FIX 1: capture tick-start rotation before any setYaw/setPitch below.
+           
             final float tickStartYaw   = currentYaw;
             final float tickStartPitch = currentPitch;
 
-            // FIX 14: cache per-tick values reused across the tick.
+            
             final Vec3 eyePos     = mc.player.getEyePosition();
             final Vec3 startLook  = AimUtils.getLookVector(currentYaw, currentPitch);
             final double rangeVal  = range.get();
@@ -708,8 +686,7 @@ public class AdvancedAimAssist extends Module {
             final Random rng       = ThreadLocalRandom.current();
             final double jitter    = jitterIntensity.get();
 
-            // FIX 1: isolate raw manual mouse delta (rotation at the start of this
-            // tick minus the rotation recorded at the start of the previous tick).
+           
             float manualDeltaYaw   = Mth.wrapDegrees(currentYaw - lastPlayerYaw);
             float manualDeltaPitch = currentPitch - lastPlayerPitch;
 
@@ -723,17 +700,14 @@ public class AdvancedAimAssist extends Module {
             if (switchCooldownTicks > 0) switchCooldownTicks--;
             if (cycleTimer         > 0) cycleTimer--;
 
-            // FIX 10: fix the aim part for this tick before target selection.
+            
             AimPart effectivePart = resolveAimPart();
 
             Entity found = findBestTarget(rangeVal, escapeVal, eyePos, startLook, effectivePart);
             if (found != target && found != null) {
-                // FIX 5: switchCooldownTicks gates new switches (sticky now holds
-                // the current target independently of the cooldown).
-                // Only a switch away from an existing target is gated; acquiring
-                // with no target must not wait out the cooldown.
+                
                 if (target == null || switchCooldownTicks <= 0) {
-                    // Smooth transition between targets (flick-like but controlled)
+                  
                     target = found;
                     inSwitchTransition = true;
                     switchTransitionTicks = SWITCH_TRANSITION_DURATION;
@@ -755,7 +729,7 @@ public class AdvancedAimAssist extends Module {
                 lastPlayerYaw = currentYaw; lastPlayerPitch = currentPitch; return;
             }
 
-            // FIX 2: compute the aim point once per tick and derive angles from it.
+           
             Vec3 aimPoint = buildInterpolatedAimPoint(target);
             if (aimPoint == null) { clearAssist(currentYaw, currentPitch); return; }
             float[] angles = anglesFromPoint(aimPoint);
@@ -764,19 +738,16 @@ public class AdvancedAimAssist extends Module {
             double wantedYaw   = angles[0];
             double wantedPitch = angles[1];
 
-            // Silent mode rotates the server-side yaw/pitch while the client camera
-            // stays put, so steps must be measured from the server rotation.
-            // Using the client rotation made the server yaw keep accumulating steps.
+            
             final boolean silent = aimMode.get() == AimMode.Silent;
             final float baseYaw   = silent ? (float) Rotations.serverYaw   : currentYaw;
             final float basePitch = silent ? (float) Rotations.serverPitch : currentPitch;
             final Vec3 baseLook  = silent ? AimUtils.getLookVector(baseYaw, basePitch) : startLook;
 
-            // Pre-compute angle to target (used to gate overshoot / snap)
+            
             double currentAngleToTarget = AimUtils.getAngle(baseLook, eyePos, aimPoint);
 
-            // ── Micro-Overshoot Injection (2-4 ticks with decay) ─────────────
-            // Disabled during target switch transitions for smoother flicks.
+            
             if (microOvershoot.get() && !inSwitchTransition) {
                 double rawCheckDist = Math.abs(Mth.wrapDegrees(wantedYaw - baseYaw));
                 if (rawCheckDist > 20.0 && currentAngleToTarget > 12.0
@@ -796,22 +767,20 @@ public class AdvancedAimAssist extends Module {
                 overshootTicksLeft--;
             }
 
-            // Auto-attack: add random delay to avoid mechanical attack patterns.
-            // Only attack ~60% of eligible ticks to simulate human hesitation.
+           
             if (autoAttack.get() && mc.gameMode != null
                 && mc.player.getAttackStrengthScale(0.5f) >= 1.0f
                 && rng.nextDouble() < 0.4) {
-                // FIX 2: reuse the single aim point instead of recomputing it.
+                
                 if (AimUtils.getAngle(baseLook, eyePos, aimPoint) < 4.0) {
                     mc.gameMode.attack(mc.player, target);
-                    //? if >=26.3 {
+                   
                     meteordevelopment.meteorclient.utils.player.SwingMode.Both.attackSwing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                    //?} else
-                    /*mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);*/
+                   
                 }
             }
 
-            // Escape angle (currentAngleToTarget already computed above)
+            
             boolean playerSteeringAway =
                 Math.abs(manualDeltaYaw) > 0.25f
                 && Math.signum(manualDeltaYaw) != Math.signum(
@@ -821,24 +790,24 @@ public class AdvancedAimAssist extends Module {
                 clearAssist(currentYaw, currentPitch); return;
             }
 
-            // Correlated micro-tremor (Ornstein-Uhlenbeck) instead of white noise
+            
             if (humanVariation.get() > 0 && jitter > 0.0) {
                 double dt = 1.0 / 20.0;
                 double theta = 1.5;
-                double sigma = humanVariation.get() * 0.6; // FIX 12: was * 0.06
+                double sigma = humanVariation.get() * 0.6; 
                 double sqrtDt = Math.sqrt(dt);
                 tremorYaw   += -theta * tremorYaw   * dt + sigma * rng.nextGaussian() * sqrtDt;
                 tremorPitch += -theta * tremorPitch * dt + sigma * 0.6 * rng.nextGaussian() * sqrtDt;
-                // FIX 12: clamp widened from * 0.5 to * 2.0
+                /
                 double tremorMax = humanVariation.get() * 2.0;
                 tremorYaw   = Mth.clamp(tremorYaw,   -tremorMax, tremorMax);
                 tremorPitch = Mth.clamp(tremorPitch, -tremorMax, tremorMax);
-                // Tremor: minimal contribution. Large tremor creates detectable jitter.
+               
                 wantedYaw   += tremorYaw * 0.1 * jitter;
                 wantedPitch  = Mth.clamp(wantedPitch + tremorPitch * 0.1 * jitter, -90.0, 90.0);
             }
 
-            // GCD quantisation (pre-delta) — ALWAYS when gcdFix enabled
+           
             if (gcdFix.get()) {
                 wantedYaw   = RotationUtils.applyGCD(baseYaw,   wantedYaw);
                 wantedPitch = RotationUtils.applyGCD(basePitch, wantedPitch);
@@ -850,8 +819,7 @@ public class AdvancedAimAssist extends Module {
             double absPitch      = Math.abs(rawDeltaPitch);
 
             if (absYaw < 0.0005 && absPitch < 0.0005) {
-                // Already on target: hold the lock. clearAssist() here dropped the
-                // target, forcing a re-acquire (reaction delay + switch ramp) = stutter.
+             
                 prevStepYaw     = 0f;
                 prevStepPitch   = 0f;
                 lastPlayerYaw   = tickStartYaw;
@@ -859,7 +827,7 @@ public class AdvancedAimAssist extends Module {
                 return;
             }
 
-            // Multi-target: transition factor (0→1 over SWITCH_TRANSITION_DURATION ticks)
+            
             double transitionFactor = 1.0;
             if (inSwitchTransition) {
                 switchTransitionTicks--;
@@ -867,15 +835,14 @@ public class AdvancedAimAssist extends Module {
                     inSwitchTransition = false;
                 } else {
                     transitionFactor = 1.0 - (switchTransitionTicks / (double) SWITCH_TRANSITION_DURATION);
-                    // Ease-in: start slow, accelerate (human flick pattern)
+                   
                     transitionFactor = transitionFactor * transitionFactor;
-                    // Clamp minimum to avoid stalling
+                    
                     transitionFactor = Math.max(transitionFactor, 0.3);
                 }
             }
 
-            // Visual naturalness + anti-cheat: occasionally skip a tick (humans
-            // don't move the mouse every 50 ms). ~12% of ticks.
+           
             if (skipTickCounter > 0) {
                 skipTickCounter--;
             } else if (rng.nextDouble() < 0.015) {
@@ -885,10 +852,7 @@ public class AdvancedAimAssist extends Module {
                 return;
             }
 
-            // Fixation pause: when the flick first enters the final-approach
-            // zone, humans often hold for one tick before micro-adjusting
-            // (flick → pause → adjust). Rolled once per acquisition; the
-            // residual here is <1.5°, so a click during the pause connects.
+          
             if (!settlePauseRolled && absYaw < 1.5 && absPitch < 1.5) {
                 settlePauseRolled = true;
                 if (rng.nextDouble() < 0.30) {
@@ -898,7 +862,7 @@ public class AdvancedAimAssist extends Module {
                 }
             }
 
-            // ── EASE-OUT-CUBIC DAMPING & ASYMMETRIC DECOUPLING ──
+            
             float maxYawTick   = (float) (horizontalSpeed.get() / 20.0);
             float maxPitchTick = (float) (verticalSpeed.get()   / 20.0);
             double glue        = Mth.clamp(stickyGlue.get(), 0.1, 1.0);
@@ -907,9 +871,7 @@ public class AdvancedAimAssist extends Module {
             double manualMagnitude = Math.hypot(manualDeltaYaw, manualDeltaPitch);
             double synergyFactor   = manualMagnitude > 0.02f ? 1.0 : 0.42;
 
-            // Ease-out with per-flick asymmetric powers: one axis leads and
-            // the other lags, so the approach traces a curved wrist arc
-            // instead of a straight line in yaw/pitch space.
+           
             double tYaw  = Math.min(absYaw   / 25.0, 1.0);
             double tPitch = Math.min(absPitch / 20.0, 1.0);
             double easeYaw   = 1.0 - Math.pow(1.0 - tYaw,   yawEasePower);
@@ -920,7 +882,7 @@ public class AdvancedAimAssist extends Module {
             double stepY = maxYawTick   * expFactorYaw   * (0.65 + 0.35 * glue) * (1.0 - smooth * 0.35) * synergyFactor * transitionFactor;
             double stepP = maxPitchTick * expFactorPitch * (0.60 + 0.40 * glue) * (1.0 - (smooth * 1.20) * 0.35) * synergyFactor * transitionFactor;
 
-            // Velocity floor for target tracking
+            
             float targetAngularSpeedYaw = 0f, targetAngularSpeedPitch = 0f;
             if (target != null) {
                 Vec3 vel    = target.getDeltaMovement();
@@ -935,8 +897,7 @@ public class AdvancedAimAssist extends Module {
                 }
             }
 
-            // Velocity floor: minimal. Perfect strafe-tracking is a strong
-            // detection vector. Only apply a tiny floor to avoid stalling.
+            
             float floorYaw   = Math.max(targetAngularSpeedYaw * 0.10f, 0.03f);
             float floorPitch = Math.max(targetAngularSpeedPitch * 0.10f, 0.02f);
 
@@ -949,14 +910,7 @@ public class AdvancedAimAssist extends Module {
             finalStepYaw   = (float) Math.min(finalStepYaw,   absYaw);
             finalStepPitch = (float) Math.min(finalStepPitch, absPitch);
 
-            // Micro-magnetism REMOVED: the "pull to center" pattern is a known
-            // detection vector for Grim/Vulcan (snap-to-center). Instead, the
-            // aim naturally decelerates via ease-out-cubic as it approaches.
-
-            // Visual naturalness: correlated mouse-speed modulation (OU).
-            // Humans change speed smoothly over ~200 ms; per-tick white noise
-            // reads as mechanical jitter. Non-periodic, low amplitude, and
-            // smoothed further by the jerk limiter below.
+          
             speedMod += -1.5 * speedMod * 0.05 + 0.07 * rng.nextGaussian() * Math.sqrt(0.05);
             speedMod  = Mth.clamp(speedMod, -0.10, 0.10);
             double jitterScale = Mth.clamp(jitter * 25.0, 0.3, 1.5);
@@ -964,8 +918,7 @@ public class AdvancedAimAssist extends Module {
             finalStepYaw   = (float) (finalStepYaw   * speedMul);
             finalStepPitch = (float) (finalStepPitch * speedMul);
 
-            // Visual naturalness: fatigue simulation. After tracking for >2s,
-            // slightly reduce accuracy (humans get tired / less precise).
+           
             if (trackStartNs == 0L) trackStartNs = now;
             if (now - trackStartNs > 2_000_000_000L) {
                 fatigueTicks++;
@@ -975,8 +928,7 @@ public class AdvancedAimAssist extends Module {
                 }
             }
 
-            // Anti-cheat: jerk (acceleration) limit. Humans can't change
-            // rotation speed instantly; clamp the per-tick step delta.
+          
             double maxYawJerk   = 2.0;
             double maxPitchJerk = 1.4;
             double yawDelta   = finalStepYaw   - prevStepYaw;
@@ -988,11 +940,7 @@ public class AdvancedAimAssist extends Module {
             prevStepYaw    = finalStepYaw;
             prevStepPitch  = finalStepPitch;
 
-            // Human settle: close the residual with a decaying fraction over
-            // ~3 ticks (fast fixation, then slower micro-adjustments) instead
-            // of one 93% jump, which reads as a robotic snap. 0.68 keeps the
-            // crosshair inside the hitbox (0.5° ≈ 2.6 cm at 3 blocks) so hits
-            // still connect while the approach visibly eases in.
+          
             if (absYaw < 1.5 && absPitch < 1.5) {
                 double snapFactor = Math.min(1.0, 0.68 + (rng.nextDouble() - 0.5) * 0.14);
                 finalStepYaw   = (float) (absYaw   * snapFactor);
@@ -1002,8 +950,7 @@ public class AdvancedAimAssist extends Module {
             float yawStep   = finalStepYaw   * (float) Math.signum(rawDeltaYaw);
             float pitchStep = finalStepPitch * (float) Math.signum(rawDeltaPitch);
 
-            // Anti-cheat: tiny non-periodic noise (before GCD, so it gets
-            // absorbed into gcd alignment). Very small to avoid step flipping.
+           
             if (rng.nextDouble() < 0.2) {
                 yawStep += (rng.nextFloat() - 0.5f) * 0.0005f * (float) jitter;
             }
@@ -1020,11 +967,7 @@ public class AdvancedAimAssist extends Module {
             float finalYaw   = baseYaw   + yawStep;
             float finalPitch = Mth.clamp(basePitch + pitchStep, -90.0f, 90.0f);
 
-            // ⚠️ EMA smoothing REMOVED from rotation delta.
-            // EMA on the delta breaks GCD alignment: the final yawStep is no
-            // longer a multiple of gcd, which Grim/Vulcan detect instantly.
-            // Smoothing is instead applied to the aim POINT before rotation
-            // calculation, keeping the rotation GCD-aligned.
+          
 
             if (!Float.isFinite(finalYaw) || !Float.isFinite(finalPitch)) {
                 clearAssist(currentYaw, currentPitch); return;
@@ -1035,13 +978,12 @@ public class AdvancedAimAssist extends Module {
                     mc.player.setYRot(finalYaw);
                     mc.player.setXRot(finalPitch);
                 } else {
-                    // baseYaw/basePitch are the server rotation in Silent mode
+                    
                     Rotations.rotate(finalYaw, finalPitch);
                 }
             }
 
-            // FIX 1: record the tick-START rotation (manual input reference),
-            // not the final rotated yaw/pitch.
+            
             lastPlayerYaw   = tickStartYaw;
             lastPlayerPitch = tickStartPitch;
 
@@ -1062,14 +1004,13 @@ public class AdvancedAimAssist extends Module {
 
     private void clearAssist(float y, float p) {
         hasPrevAim     = false;
-        // FIX 1: keep lastPlayerYaw/Pitch in sync with the player's current
-        // rotation (the values passed in), never reset to zero.
+        
         lastPlayerYaw   = y;
         lastPlayerPitch = p;
         target          = null;
     }
 
-    // ------------------------------------------------------------------ render
+    // RENDER
     @EventHandler
     private void onRender3D(Render3DEvent event) {
         if (mc.player == null || mc.level == null || !mc.player.isAlive()) {
@@ -1096,13 +1037,12 @@ public class AdvancedAimAssist extends Module {
         renderTargetCircle(event);
     }
 
-    // ------------------------------------------------------------------ targeting
+    // TARGETING
     private void onTargetChanged() {
-        // FIX 9: drop jerk-limiter and overshoot state carried over from the old target.
+        
         prevStepYaw        = 0f;
         prevStepPitch      = 0f;
-        // Roll a fresh arc shape: one axis leads the other, and which one
-        // leads varies per acquisition so approaches never repeat a curve.
+       
         if (ThreadLocalRandom.current().nextBoolean()) {
             yawEasePower   = 3.2;
             pitchEasePower = 2.1 + ThreadLocalRandom.current().nextDouble() * 0.7;
@@ -1113,7 +1053,7 @@ public class AdvancedAimAssist extends Module {
         settlePauseRolled  = false;
         overshootTicksLeft = 0;
         overshootDuration  = 0;
-        // FIX 10: re-roll the random aim part for the new target.
+        
         aimPartTicks   = 0;
         resolveAimPart();
         hasPrevAim     = false;
@@ -1131,15 +1071,13 @@ public class AdvancedAimAssist extends Module {
         }
     }
 
-    // FIX 14: per-tick values (range, escape angle, eye, look, aim part) are passed in
-    // so no setting is read inside the entity loop or the comparator.
+  
     private Entity findBestTarget(double rangeVal, double escapeVal, Vec3 eye, Vec3 look, AimPart part) {
         try {
-            // FIX 19: force a cache refresh when there is no target yet (fast acquisition).
+            
             if (target == null) targetCacheAge = 0;
 
-            // FIX 5: sticky holds the target as long as it stays valid/unlocked.
-            // Skip the sticky hold in Cycle mode, otherwise it never cycles.
+            
             boolean cycleMode = multiTarget.get() && multiTargetMode.get() == MultiTargetMode.Cycle;
             if (sticky.get() && !cycleMode && target != null && isValidStickyTarget(target, rangeVal, escapeVal, eye, look, part)) {
                 return target;
@@ -1149,8 +1087,7 @@ public class AdvancedAimAssist extends Module {
         final double  halfFov         = fovVal / 2.0;
         final boolean useFov          = fovVal < 360.0;
         final boolean throughWallsVal = throughWalls.get();
-        // Multi-target mode drives ranking when enabled; otherwise the Targeting
-        // `priority` setting does. Cycle ranks by distance (cycle order is stable).
+        
         final TargetPriority prio = multiTarget.get()
             ? switch (multiTargetMode.get()) {
                 case LowestHealth -> TargetPriority.LowestHealth;
@@ -1159,7 +1096,7 @@ public class AdvancedAimAssist extends Module {
               }
             : priority.get();
 
-        // Cache the world entity list for a couple of ticks to reduce allocations/iteration
+        
         if (targetCacheAge <= 0 || targetEntityCache.isEmpty()) {
             targetEntityCache.clear();
             if (mc.level != null) {
@@ -1189,7 +1126,7 @@ public class AdvancedAimAssist extends Module {
 
         if (targetCache.isEmpty()) return null;
 
-        // FIX 4: rank by the selected priority, with distance as the tie-breaker.
+        
         targetCache.sort((t1, t2) -> switch (prio) {
             case Closest -> Double.compare(t1.distance(), t2.distance());
             case LowestHealth -> {
@@ -1216,8 +1153,7 @@ public class AdvancedAimAssist extends Module {
                 int nextIndex = (currentIndex + 1) % targetCache.size();
                 return targetCache.get(nextIndex).entity();
             }
-            // Hold the current target until the timer expires, otherwise the
-            // fallback below pulls the aim back to the closest one.
+            
             for (AimTarget candidate : targetCache) {
                 if (candidate.entity() == target) return target;
             }
@@ -1230,8 +1166,7 @@ public class AdvancedAimAssist extends Module {
         }
     }
 
-    // FIX 6: accept any LivingEntity; players always, villagers/wandering traders
-    // only with target-npcs, everything else only when listed in `entities`.
+   
     private boolean isValidTarget(Entity entity) {
         if (entity == null || entity == mc.player || entity == mc.getCameraEntity()) return false;
         if (!(entity instanceof LivingEntity)) return false;
@@ -1247,7 +1182,7 @@ public class AdvancedAimAssist extends Module {
         if (entity instanceof Villager || entity instanceof WanderingTrader) {
             return targetNpcs.get();
         }
-        // Monsters / other mobs: only when explicitly selected in `entities`
+        
         return !types.isEmpty();
     }
 
@@ -1268,16 +1203,15 @@ public class AdvancedAimAssist extends Module {
         Color outline  = circleOutlineColor.get();
         int   seg      = circleSegments.get();
 
-        // Interpolated position: the bounding box only moves once per tick and stutters.
+      
         Vec3  pos    = renderTarget.getPosition(event.tickDelta);
         double y      = pos.y + circleHeight.get();
         double height = renderTarget.getBbHeight();
 
-        // Lock-on: the marker closes in from 1.6x its size while it fades in.
         double ease = 1.0 - Math.pow(1.0 - circleFade, 3.0);
         double r    = circleRadius.get() * (1.6 - 0.6 * ease) * (1.0 + 0.03 * Math.sin(circleTime * 3.0));
 
-        // Scan: travels feet to head and back, its tail always behind the movement.
+        
         double scanPhase = circleTime * 2.2;
         double scan = height * (0.5 - 0.5 * Math.cos(scanPhase));
         double tail = Mth.clamp(scan - height * 0.35 * Math.sin(scanPhase), 0.0, height);
@@ -1289,7 +1223,7 @@ public class AdvancedAimAssist extends Module {
         }
         if (mode.lines()) {
             double a = outline.a * ease;
-            // Soft glow, faint base ring, two fast comets, three slow counter-rotating arcs.
+            
             drawBand(mesh, pos, r, y, a * 0.35, r * 1.3, y, 0.0, outline, seg, 1, 0.0, false);
             drawBand(mesh, pos, r * 0.95, y, a * 0.3, r, y, a * 0.3, outline, seg, 1, 0.0, false);
             drawBand(mesh, pos, r * 0.91, y, a, r, y, a, outline, seg, 2, circleTime * 2.4, true);
@@ -1298,11 +1232,7 @@ public class AdvancedAimAssist extends Module {
         }
     }
 
-    /**
-     * Draws a circular strip between two edges, each with its own radius, height and alpha.
-     * With {@code comet}, each of the {@code arcs} parts fades from a bright head to a
-     * transparent tail. The geometry itself rotates, so the heads move smoothly.
-     */
+   
     private static void drawBand(MeshBuilder mesh, Vec3 center,
                                  double r1, double y1, double a1,
                                  double r2, double y2, double a2,
@@ -1334,7 +1264,7 @@ public class AdvancedAimAssist extends Module {
 
     @Override
     public String getInfoString() {
-        // FIX 18: never return null from getInfoString.
+        
         return target != null ? AimUtils.getName(target) : "";
     }
 }
