@@ -29,7 +29,7 @@ An advanced, pro-grade ghost client aim assist addon for
 
 ## Table of Contents
 
-- [Why Advanced Aim Assist?](#-why-advanced-aim-assist)
+- [Why Legit Aim Assist?](#-why-advanced-aim-assist)
 - [What's New — Multi-Target Update](#-whats-new--multi-target-update)
 - [Addon Flowchart](#addon-flowchart)
 - [Core Features](#-core-features)
@@ -61,7 +61,7 @@ An advanced, pro-grade ghost client aim assist addon for
 
 ---
 
-## Why Advanced Aim Assist?
+## Why Legit Aim Assist?
 
 There are many aim assist addons for Meteor. Here's what sets this one apart:
 
@@ -173,8 +173,8 @@ There are many aim assist addons for Meteor. Here's what sets this one apart:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/FaydevOps/Advanced-Aim-Assist.git
-cd Advanced-Aim-Assist
+git clone https://github.com/FaydevOps/Legit-Aim-Assist.git
+cd Legit-Aim-Assist
 
 # 2. Verify your JDK
 java -version   # must report 25.x
@@ -210,7 +210,7 @@ dependency error, run `./gradlew --refresh-dependencies build`.
    .minecraft/mods/
    ├── fabric-api-<version>.jar
    ├── meteor-client-<minecraft>-SNAPSHOT.jar
-   └── advanced-aim-assist-1.1.0+mc<minecraft>.jar
+   └── legit-aim-assist-1.1.0+mc<minecraft>.jar
    ```
 
 4. Launch the **Fabric** profile for that version.
@@ -252,8 +252,8 @@ Settings are stored in `meteor-client/modules.nbt` and can be edited in the GUI
 or via chat:
 
 ```text
-.settings advanced-aim-assist horizontal-speed 140
-.settings advanced-aim-assist multi-target-mode Cycle
+.settings legit-aim-assist horizontal-speed 140
+.settings legit-aim-assist multi-target-mode Cycle
 ```
 
 ### General
