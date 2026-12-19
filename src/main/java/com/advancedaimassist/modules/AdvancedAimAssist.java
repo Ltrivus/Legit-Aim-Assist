@@ -343,7 +343,7 @@ public class AdvancedAimAssist extends Module {
     private double  tremorPitch = 0.0;
 
     //Visual naturalness state
-    private long    trackStartNs = 0L;    // for fatigue simulation
+    private long    trackStartNs = 0L;    
     private int     fatigueTicks = 0;
     private double  prevAimX    = 0.0;
     private double  prevAimY    = 0.0;
@@ -368,21 +368,21 @@ public class AdvancedAimAssist extends Module {
     private float   prevStepPitch = 0f;
     private int     skipTickCounter = 0;
 
-    // Visual naturalness: smooth mouse-speed variation + per-flick arc shape
-    private double  speedMod       = 0.0;  // OU process: correlated speed noise
-    private double  yawEasePower   = 3.0;  // per-flick ease powers (asymmetry = curved path)
+    
+    private double  speedMod       = 0.0;  
+    private double  yawEasePower   = 3.0;  
     private double  pitchEasePower = 2.4;
     private boolean settlePauseRolled = false;
 
-    // FIX 10: aim part resolved once and held across ticks (stable for Random)
+  
     private AimPart currentAimPart = AimPart.Body;
     private int     aimPartTicks   = 0;
     private static final int AIM_PART_REROLL_TICKS = 10;
 
-    // Render state: outlives `target` so the marker can fade out after a lock ends
+   
     private Entity  renderTarget;
-    private double  circleFade = 0.0;  // 0 = hidden, 1 = fully shown
-    private double  circleTime = 0.0;  // animation clock, in seconds
+    private double  circleFade = 0.0;  
+    private double  circleTime = 0.0; 
     private static final double CIRCLE_FADE_SECONDS = 0.25;
 
     private final List<AimTarget> targetCache = new ArrayList<>(16);
@@ -478,7 +478,7 @@ public class AdvancedAimAssist extends Module {
 
     // public API
     public float[] getAimAngles(Entity targetEntity) {
-        // FIX 2: external clients only; do not advance interpolation state.
+        
         return anglesFromPoint(computeAimPointOnce(targetEntity, false));
     }
 
@@ -492,7 +492,7 @@ public class AdvancedAimAssist extends Module {
     }
 
     private Vec3 buildInterpolatedAimPoint(Entity entity) {
-        // FIX 2: single onTick entry point that advances interpolation state.
+       
         return computeAimPointOnce(entity, true);
     }
 
@@ -500,27 +500,26 @@ public class AdvancedAimAssist extends Module {
         if (entity == null || mc.player == null) return null;
         final Random rng = ThreadLocalRandom.current();
         final double jitter = jitterIntensity.get();
-        // Reuse a single base point (AimUtils allocates; unavoidable for immutable Vec3d)
+        
         Vec3 base = null;
         try {
-            base = AimUtils.getAimPoint(entity, currentAimPart, false, 0); // FIX 10
+            base = AimUtils.getAimPoint(entity, currentAimPart, false, 0); 
         } catch (NullPointerException | IllegalStateException e) {
             LOG.debug("getAimPoint failed", e);
             return null;
         }
         if (base == null) return null;
 
-        // Kinematic Velocity Intercept with ping compensation + parabolic vertical
+        
         if (prediction.get() && mc.player != null) {
             Vec3 targetVel = entity.getDeltaMovement();
             Vec3 playerVel = mc.player.getDeltaMovement();
-            int   ticks     = getEffectivePredictionTicks(entity); // FIX 7
+            int   ticks     = getEffectivePredictionTicks(entity); 
 
-            // Dampened prediction: over-leading is a common anti-cheat trigger
+           
             double relX = (targetVel.x - playerVel.x * 0.40) * ticks * 0.85;
             double relZ = (targetVel.z - playerVel.z * 0.40) * ticks * 0.85;
-            // Parabolic vertical prediction (gravity + drag), conservative.
-            // FIX 8: grounded targets have no meaningful vertical motion to lead.
+            
             double relY = entity.onGround()
                 ? 0.0
                 : AimUtils.predictVerticalOffset(targetVel.y, ticks) * 0.50;
@@ -535,8 +534,7 @@ public class AdvancedAimAssist extends Module {
             base = base.add(relX, relY, relZ);
         }
 
-        // Bezier Wrist Pivot Arc: REMOVED periodic sine (detectable pattern).
-        // Replaced with a subtle, non-periodic lateral offset.
+      
         if (arcCurvature.get() > 0.0 && jitter > 0.0 && mc.player != null) {
             Vec3 eye = mc.player.getEyePosition();
             Vec3 toTarget = base.subtract(eye);
@@ -565,10 +563,9 @@ public class AdvancedAimAssist extends Module {
 
         AABB b = entity.getBoundingBox();
 
-        // --- Visual naturalness: prediction inaccuracy (small random error) ---
-        // Humans don't predict perfectly; add tiny noise to the predicted point.
+        // --- Visual naturalness: prediction inaccuracy
         if (prediction.get() && jitter > 0.0) {
-            double inaccuracy = humanVariation.get() * 0.2 * jitter; // FIX 12: was * 0.02
+            double inaccuracy = humanVariation.get() * 0.2 * jitter; 
             base = base.add(
                 (rng.nextDouble() - 0.5) * inaccuracy,
                 (rng.nextDouble() - 0.5) * inaccuracy * 0.6,
@@ -576,12 +573,11 @@ public class AdvancedAimAssist extends Module {
             );
         }
 
-        // FIX 3: duplicate path-curvature block removed (arc is applied once above).
+        
 
-        // --- Visual naturalness: tracking lag (human reaction delay) ---
-        // Smooth the aim point toward the target instead of snapping instantly.
+        
         if (advanceInterpolation && hasPrevAim) {
-            // Tracking lag: minimal. Large lag creates detectable "delayed tracking".
+            
             double lagFactor = Math.min(1.0, 0.95 + (rng.nextDouble() - 0.5) * 0.06 * jitter);
             base = new Vec3(
                 prevAimX + (base.x - prevAimX) * lagFactor,
@@ -643,7 +639,7 @@ public class AdvancedAimAssist extends Module {
             double dist = mc.player.getEyePosition().distanceTo(entity.position());
             if (dist < 2.5) effective = Math.max(0, effective - 1);
             if (dist < 1.8) effective = 0;
-        } catch (NullPointerException | IllegalStateException e) { /* ignore */ }
+        } catch (NullPointerException | IllegalStateException e) {  }
         return Mth.clamp(effective, 0, 5);
     }
 
