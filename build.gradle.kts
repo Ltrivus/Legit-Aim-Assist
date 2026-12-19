@@ -10,6 +10,12 @@ val minecraftVersion = stonecutter.current.version
 val obfuscated = stonecutter.eval(minecraftVersion, "<26.1")
 val javaRelease = (property("java_version") as String).toInt()
 
+stonecutter {
+    replacements.string(obfuscated) {
+        replace("meteordevelopment.meteorclient.utils.player.SwingMode.Both.attackSwing(", "mc.player.swing(")
+    }
+}
+
 apply(plugin = if (obfuscated) "net.fabricmc.fabric-loom-remap" else "net.fabricmc.fabric-loom")
 
 base {
