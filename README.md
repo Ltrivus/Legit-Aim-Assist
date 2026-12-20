@@ -174,8 +174,8 @@ gradlew.bat build
 One build compiles every supported version:
 
 ```text
-versions/1.21.11/build/libs/advanced-aim-assist-1.1.0+mc1.21.11.jar
-versions/26.3/build/libs/advanced-aim-assist-1.1.0+mc26.3.jar
+versions/1.21.11/build/libs/legit-aim-assist-1.1.0+mc1.21.11.jar
+versions/26.3/build/libs/legit-aim-assist-1.1.0+mc26.3.jar
 ```
 
 To build only one, run `./gradlew :26.3:build`.
@@ -202,7 +202,7 @@ dependency error, run `./gradlew --refresh-dependencies build`.
 5. Open the Meteor GUI (default `Right Shift`) → **Combat** → **Advanced Aim Assist**, or run:
 
    ```text
-   .toggle advanced-aim-assist
+   .toggle legit-aim-assist
    ```
 
 > [!TIP]
