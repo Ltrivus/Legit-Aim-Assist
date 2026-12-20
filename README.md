@@ -62,7 +62,7 @@ An advanced, pro-grade ghost client aim assist addon for
 
 There are many aim assist addons for Meteor. Here's what sets this one apart:
 
-| Feature                            | Typical addons              | **Advanced Aim Assist**                            |
+| Feature                            | Typical addons              | **Legit Aim Assist**                            |
 | ---------------------------------- | --------------------------- | -------------------------------------------------- |
 | Target selection                   | Closest only                | **Threat-weighted score** (distance / angle / HP)  |
 | Rotation output                    | Overwrites camera           | **Additive pull** — coexists with your mouse       |
