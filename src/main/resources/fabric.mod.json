@@ -8,13 +8,13 @@
     "Ltrivus"
   ],
   "contact": {
-    "sources": "https://github.com/FaydevOps/Advanced-Aim-Assist"
+    "sources": "https://github.com/Ltrivus/Advanced-Aim-Assist"
   },
   "icon": "assets/legit-aim-assist/icon.png",
   "environment": "client",
   "entrypoints": {
     "meteor": [
-      "com.advancedaimassist.LegitAimAssistAddon"
+      "com.legitaimassist.LegitAimAssistAddon"
     ]
   },
   "custom": {
