@@ -41,7 +41,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** * AdvancedAimAssist *  * Changes vs original: *  Exponential ease-out replaced by ease-out-cubic curve for smoother deceleration. *  Micro-tremor uses correlated (Ornstein-Uhlenbeck) noise instead of white noise. *  Overshoot now lasts 2-4 ticks with decay instead of a single tick. *  GCD fix kept ALWAYS active (pre and post delta quantisation).  *  System.nanoTime() instead of currentTimeMillis(). *  Target entity list cached for 2 ticks *  ArrayLists pre-sized. *  Specific exception handling + SLF4J logging. *  Ping compensation + parabolic vertical prediction.*/
+/** * LegitAimAssist *  * Changes vs original: *  Exponential ease-out replaced by ease-out-cubic curve for smoother deceleration. *  Micro-tremor uses correlated (Ornstein-Uhlenbeck) noise instead of white noise. *  Overshoot now lasts 2-4 ticks with decay instead of a single tick. *  GCD fix kept ALWAYS active (pre and post delta quantisation).  *  System.nanoTime() instead of currentTimeMillis(). *  Target entity list cached for 2 ticks *  ArrayLists pre-sized. *  Specific exception handling + SLF4J logging. *  Ping compensation + parabolic vertical prediction.*/
 public class LegitAimAssist extends Module {
 
     private static final Logger LOG = LoggerFactory.getLogger(LegitAimAssist.class);
@@ -390,7 +390,7 @@ public class LegitAimAssist extends Module {
 
     // CTOR
     public LegitAimAssist() {
-        super(Categories.Combat, "advanced-aim-assist",
+        super(Categories.Combat, "legit-aim-assist",
               "ease-out-cubic, correlated tremor, GCD bypass.");
     }
 
